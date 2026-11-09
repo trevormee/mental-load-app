@@ -56,6 +56,20 @@ into **newsletters** (daily / weekly / monthly / yearly) so nothing lives only i
 - Occurrences are **computed** (expanded from the item's date/RRULE for a date range), not
   stored. Only exceptions (skipped/moved occurrences) and completions are stored.
 
+### 3.1a Occurrence engine conventions (Phase 1)
+
+Implemented in `src/lib/occurrences/` (pure, tested).
+- RRULEs are expanded on floating calendar dates (no TZID); `start_date` is always DTSTART
+  (any DTSTART/TZID inside the stored rule is ignored). Wall-clock times are attached
+  afterwards and resolved in the household timezone, so a 9:00 item stays at 9:00 local
+  across DST.
+- `rrule_until` is inclusive; if the rule also has UNTIL, the earlier one wins.
+- `BYMONTHDAY=31` skips short months (RFC 5545); "last day of month" is `BYMONTHDAY=-1`.
+- A time in the spring-forward gap (e.g. 02:30 on DST start day) moves forward to 03:30.
+- A single-day item whose end time is ≤ its start time ends the next day (22:00–01:00).
+- A multi-day occurrence is in a range if any of its days overlap it.
+- A time-only move keeps the original duration.
+
 ### 3.2 Item types
 
 | Type | Has date? | Has time? | Repeats? | Example |
