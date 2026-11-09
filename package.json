@@ -9,7 +9,7 @@
     "lint": "eslint",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:db": "NODE_OPTIONS=--experimental-websocket vitest run --config vitest.db.config.mts",
+    "test:db": "vitest run --config vitest.db.config.mts",
     "typecheck": "tsc --noEmit",
     "db:start": "supabase start -x realtime,storage-api,imgproxy,edge-runtime,logflare,vector,supavisor",
     "db:stop": "supabase stop",
@@ -37,7 +37,7 @@
   "devDependencies": {
     "@eslint/eslintrc": "^3",
     "@tailwindcss/postcss": "^4",
-    "@types/node": "^20",
+    "@types/node": "^24",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "dotenv": "^18.0.10",
@@ -49,6 +49,6 @@
     "vitest": "^4.1.12"
   },
   "engines": {
-    "node": ">=20.10"
+    "node": ">=22"
   }
 }

@@ -54,6 +54,9 @@ One Vercel cron (Hobby = once per day, UTC): `0 11 * * *` → `/api/cron/daily`,
 idempotent.
 
 ## Commands
+Node 24 (`.nvmrc`, installed via nvm). Non-interactive shells must load nvm first:
+`export NVM_DIR="$HOME/.nvm"; . "$NVM_DIR/nvm.sh"` (otherwise `/usr/bin/node` v20 is used).
+
 - `npm run dev` — Next.js dev server (http://localhost:3000)
 - `npm test` — unit tests (Vitest, `src/**/*.test.ts`, runs with TZ=Asia/Tokyo on purpose)
 - `npm run test:db` — RLS/policy tests against local Supabase (`tests/db/`; needs `npm run db:start`)
