@@ -193,6 +193,20 @@ ai_usage        (id, user_id, feature text, model text, input_tokens int, output
   occurrence date — it is the stable key for an occurrence. A moved occurrence's prep steps
   are dated from its **new** date.
 - Prep steps on multi-day events count back from `start_date`.
+- Additions to the sketch above (migration `supabase/migrations/*_init_schema.sql`):
+  `items.updated_at`; `household_invites.invited_by`; `profiles.household_id` is NOT NULL;
+  `goals.period` ∈ weekly/monthly/quarterly/yearly; hat `color` is `#rrggbb`.
+- Integrity: composite FKs keep an item's owner, assignee and hat inside the item's
+  household, and a completion's prep step on the same item. CHECKs enforce per-type shape
+  (dated types need `start_date`; goal/backlog have none; only recurring (required) and
+  deadline (optional) carry an RRULE; deadlines have no time; end ≥ start).
+- `items.visibility` defaults from the hat when omitted (trigger). `owner_id`/`household_id`
+  are immutable; only the owner may change visibility.
+- Signup trigger on `auth.users` creates household + profile + the six hats + newsletter
+  prefs. Phase 4 invites will need to join an existing household instead.
+- RLS helpers live in the unexposed `app_private` schema (`current_household_id()`,
+  `can_access_item()`). Users can update only their own `profiles.display_name`.
+  `newsletters` and `ai_usage` rows are written only by the server (service role).
 
 ### RLS rules (summary)
 

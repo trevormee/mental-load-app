@@ -1,0 +1,1 @@
+-- No seed data: households, profiles and hats are created by the signup trigger.
