@@ -1,0 +1,442 @@
+# Mental Load — Product & Technical Spec
+
+> Status: v1 draft (Nov 2026). This is the source of truth for what we're building.
+> Update it when decisions change. Claude Code: read this before starting any phase.
+
+---
+
+## 1. What this is
+
+A personal "mental load" app for a household of two. It holds everything that has to be
+remembered — appointments, deadlines, recurring chores, goals, someday tasks — and turns it
+into **newsletters** (daily / weekly / monthly / yearly) so nothing lives only in someone's head.
+
+**Primary user:** full-time worker, part-time student, homeowner, owns a dog and a cat.
+**Second user:** his fiancée, sharing a household calendar.
+
+### Guiding principles
+
+1. **Lead time is the point.** An item isn't just its date — it's the prep before it.
+2. **Deterministic core, AI on top.** Dates, repeats, reminders, and newsletter lists are plain
+   code and always correct. AI only parses text into drafts and writes summary prose.
+   The app must be fully usable with AI turned off.
+3. **Nothing AI-generated is saved without the user confirming it.**
+4. **Built-in calendar.** No external calendar sync in v1 (TimeTree's API was shut down in
+   Dec 2023; Google sync is deferred).
+5. **Web first, phone later.** Responsive web app now, installable PWA on iPhone later.
+6. **Stay on free tiers** wherever reasonable (see §11).
+
+---
+
+## 2. Tech stack
+
+| Layer | Choice | Notes |
+|---|---|---|
+| Framework | Next.js (App Router) + TypeScript (strict) | Server routes hold all secrets |
+| Hosting | Vercel (Hobby/free) | One daily cron (see §8) |
+| DB + Auth | Supabase (Postgres, Auth, Row-Level Security) | Email magic-link login |
+| AI | Anthropic Claude API | `claude-haiku-5-5` default; `claude-sonnet-5-5` for syllabus extraction |
+| Email | Resend (free: 3,000/mo, 100/day) | Optional delivery channel |
+| Recurrence | `rrule` (RFC 5545 RRULE) | Never hand-roll repeat logic |
+| Dates/TZ | `date-fns` + `date-fns-tz` (or Temporal polyfill) | Household timezone `America/Chicago` |
+| NL date fallback | `chrono-node` | Free parsing when AI is off/fails |
+| Calendar UI | FullCalendar 6 (React; MIT packages only) | Month / week / day / list views; fed our own computed occurrences — its recurrence features are not used |
+| Validation | `zod` | Server action / API input validation |
+| Styling | Tailwind CSS | Mobile-first layouts |
+| Tests | Vitest | Required for recurrence, prep math, newsletter builder |
+
+---
+
+## 3. Core concepts
+
+### 3.1 Item vs. occurrence
+
+- An **item** is a definition: "Flea & tick meds — monthly on the 1st."
+- An **occurrence** is one dated instance of it: "Flea & tick meds — Dec 1, 2026."
+- Occurrences are **computed** (expanded from the item's date/RRULE for a date range), not
+  stored. Only exceptions (skipped/moved occurrences) and completions are stored.
+
+### 3.2 Item types
+
+| Type | Has date? | Has time? | Repeats? | Example |
+|---|---|---|---|---|
+| `event` | yes | optional | no | Dentist, Nov 12, 2pm. Trips can span multiple days. |
+| `recurring` | yes (start) | optional | yes (RRULE) | Flea & tick meds monthly; HVAC filter every 3 months |
+| `deadline` | yes (due date) | no | optional (e.g. yearly renewal) | Home insurance renewal; tuition payment |
+| `goal` | period-based | no | check-in cadence | Lose 4 lbs/month |
+| `backlog` | no | no | no | Fix the fence; research a new vet |
+
+A backlog item can be **scheduled** later, which converts it to an event or deadline.
+
+### 3.3 Prep steps (lead time)
+
+Any dated item can have zero or more **prep steps**, each with an offset before the
+occurrence date:
+
+- Halloween (Oct 31) → "Buy candy & decorations" (7 days before)
+- Insurance renewal → "Shop quotes" (45 days before), "Decide & renew" (14 days before)
+- Exam → "Start studying" (7 days before)
+
+Each prep step produces its own computed occurrence (`occurrence_date - offset_days`), shows on
+the calendar and in newsletters, and is checked off separately from the main item.
+
+### 3.4 Hats
+
+Every item has one **hat** (category): Work, School, Home, Pets, Health, Personal.
+Hats are editable per household (name, color, default visibility). Filtering by hat works
+in every view.
+
+### 3.5 Visibility & sharing
+
+- Every item is `private` (owner only) or `shared` (all household members).
+- Default visibility comes from the hat: **Home, Pets → shared; Work, School, Health,
+  Personal → private.** User can override per item.
+- Shared items can be **assigned** to a household member.
+
+### 3.6 Done log
+
+Every completion (main occurrence or prep step) is recorded with who and when, plus an
+optional note. The done log is browsable and feeds the "what you got done" newsletter sections.
+
+---
+
+## 4. Data model (Postgres / Supabase)
+
+All tables have `id uuid pk default gen_random_uuid()`, `created_at timestamptz default now()`,
+and **RLS enabled**. Times are `timestamptz`; all-day dates are `date`.
+
+```sql
+-- Household & membership
+households      (id, name, timezone text default 'America/Chicago')
+profiles        (id = auth.users.id, display_name, email, household_id fk)
+household_invites (id, household_id, email, token, expires_at, accepted_at)
+
+-- Categories
+hats            (id, household_id, name, color, default_visibility text check in ('private','shared'),
+                 sort_order int)
+
+-- Items
+items           (id, household_id, owner_id fk profiles, assigned_to fk profiles null,
+                 type text check in ('event','recurring','deadline','goal','backlog'),
+                 title text not null,
+                 notes text,                         -- free-form: agent phone #, med brand, etc.
+                 hat_id fk hats,
+                 visibility text check in ('private','shared'),
+                 start_date date null,               -- all-day date or start of multi-day event
+                 end_date date null,                 -- multi-day events (trips)
+                 start_time time null,               -- null = all-day
+                 end_time time null,
+                 rrule text null,                    -- RFC 5545, e.g. 'FREQ=MONTHLY;BYMONTHDAY=1'
+                 rrule_until date null,
+                 priority int null,                  -- backlog ordering
+                 status text default 'active' check in ('active','archived'),
+                 source text check in ('manual','capture','template','syllabus'),
+                 template_key text null)
+
+prep_steps      (id, item_id fk items on delete cascade, title, offset_days int check (offset_days > 0))
+
+-- One-off changes to a single occurrence of a recurring item
+occurrence_overrides (id, item_id, occurrence_date date,
+                 action text check in ('skip','move'), new_date date null, new_time time null)
+
+-- Done log
+completions     (id, item_id, prep_step_id null, occurrence_date date null,  -- null for backlog
+                 completed_by fk profiles, completed_at timestamptz, note text)
+                 unique (item_id, prep_step_id, occurrence_date)
+
+-- Goals
+goals           (item_id pk fk items, target_value numeric, unit text, direction text
+                 check in ('decrease','increase','maintain'), period text default 'monthly',
+                 baseline_value numeric, year int)
+goal_checkins   (id, item_id, period_start date, value numeric, note text,
+                 created_by fk profiles) unique (item_id, period_start)
+
+-- Newsletters
+newsletters     (id, user_id fk profiles, kind text check in ('daily','weekly','monthly','yearly'),
+                 period_start date, period_end date,
+                 data jsonb,                         -- deterministic sections (source of truth)
+                 summary text null,                  -- AI prose; null if AI off/failed
+                 rendered_html text, sent_email_at timestamptz null, read_at timestamptz null)
+                 unique (user_id, kind, period_start)
+
+newsletter_prefs (user_id pk, daily_in_app bool default true, weekly_in_app bool default true,
+                 monthly_in_app bool default true, yearly_in_app bool default true,
+                 daily_email bool default false, weekly_email bool default true,
+                 monthly_email bool default true, yearly_email bool default true,
+                 ai_summary_daily bool default false, ai_summary_other bool default true)
+
+-- AI cost tracking
+ai_usage        (id, user_id, feature text, model text, input_tokens int, output_tokens int,
+                 cost_usd numeric(10,6), created_at)
+```
+
+### Schema decisions (Nov 2026, Phase 1)
+
+- `completions` uses `UNIQUE NULLS NOT DISTINCT (item_id, prep_step_id, occurrence_date)` —
+  a plain unique constraint lets duplicates through because Postgres treats NULLs as distinct.
+- `occurrence_overrides` has `unique (item_id, occurrence_date)`.
+- `occurrence_date` on overrides and completions is always the **original** (un-moved)
+  occurrence date — it is the stable key for an occurrence. A moved occurrence's prep steps
+  are dated from its **new** date.
+- Prep steps on multi-day events count back from `start_date`.
+
+### RLS rules (summary)
+
+- `items`: readable if `owner_id = auth.uid()` OR (`visibility = 'shared'` AND user is in the
+  item's household). Writable by owner; shared items also **editable** by household members,
+  but only the **owner can delete** an item.
+- `prep_steps`, `occurrence_overrides`, `completions`, `goals`, `goal_checkins`: follow the
+  parent item's access.
+- `newsletters`, `newsletter_prefs`, `ai_usage`: owner only.
+- `hats`, `households`: household members.
+- The cron job uses the Supabase **service role key** server-side only.
+
+---
+
+## 5. Features
+
+### F1. Calendar (built-in)
+
+- Month, week, and day views; agenda list on mobile.
+- Shows computed occurrences of all visible items + prep-step occurrences (visually distinct,
+  e.g. lighter style with "prep" label and link to the parent item).
+- Filter by hat, by person (mine / hers / shared), and by type.
+- Click a date to create an item prefilled with that date.
+- Check off occurrences directly from the calendar.
+- Multi-day events (trips) render as spans.
+
+**Done when:** a monthly recurring item, a deadline with two prep steps, a timed event, and a
+3-day trip all render correctly across a DST change.
+
+### F2. Items & item editor
+
+- Create/edit/archive all five types with type-specific fields.
+- Notes field on every item (multi-line, plain text with clickable links/phone numbers).
+- Prep steps editor: add/remove steps with "N days/weeks before".
+- Recurrence editor with common presets (weekly, monthly on day N, every N months, yearly)
+  plus "custom" (stored as RRULE).
+- Edit-this-occurrence vs edit-the-series for recurring items (skip / move one occurrence).
+
+### F3. Done log
+
+- Checking off writes a `completions` row; undo deletes it.
+- Done log page: reverse-chronological, filter by hat/person/month, with counts per month.
+
+### F4. Goals
+
+- Goal item with target, unit, direction, period (monthly default).
+- Monthly check-in prompt (appears in the monthly newsletter and on the dashboard).
+- Simple progress chart: values per period vs target line.
+
+### F5. Fast capture
+
+- One text box available everywhere (header on desktop, floating button on mobile).
+- `POST /api/capture { text }` → server calls Claude with: today's date, household timezone,
+  the hat list, and a strict JSON schema (tool use / structured output) for an `ItemDraft`:
+  type, title, hat, dates/times, rrule, suggested prep steps, notes, visibility.
+- UI shows an **editable, prefilled card**; user taps **Confirm** to save. Never auto-save.
+- **Fallback:** if AI is disabled, over budget, or errors, parse with `chrono-node` for the
+  date/time and keyword-match the hat (e.g. vet/flea/dog/cat → Pets); title = raw text.
+- Examples that must work:
+  - "vet appt for the cat Dec 3 at 10" → event, Pets, Dec 3 10:00
+  - "flea and tick meds for dog and cat on the 1st every month" → recurring, Pets, BYMONTHDAY=1
+  - "home insurance renews Oct 15, remind me to shop quotes 6 weeks before" → deadline,
+    Home, yearly, prep step 42 days
+
+### F6. Starter templates
+
+- Template packs stored as static TypeScript data in `src/lib/templates/`.
+- Packs: **Pets** (monthly flea/tick, monthly heartworm, annual vet exam, vaccines),
+  **Home** (HVAC filter every 3 months, smoke detector test monthly / batteries yearly,
+  gutters in fall, water heater flush yearly, insurance renewal yearly with prep steps),
+  **Seasonal** (Halloween, Thanksgiving, holiday gifts, taxes — each with prep steps).
+- Picker UI: choose items, adjust dates/assignee, then bulk add. Source = `template`.
+
+### F7. Syllabus import
+
+- Paste text or upload a PDF.
+- `POST /api/syllabus` → Claude (`claude-sonnet-5-5`) extracts a list of drafts: course,
+  title, type (deadline vs event), date, time, and default prep steps
+  (exams: "start studying" 7 days before; projects: "start" 14 days before).
+- Review table: edit/uncheck rows, then bulk add under the School hat. Source = `syllabus`.
+
+### F8. Newsletters
+
+See §6.
+
+### F9. Sharing (phase 4)
+
+- Invite by email → magic link → joins household.
+- Per-item visibility toggle; hat-level default visibility setting.
+- Assignment: "assigned to" shown on cards and in newsletters ("Hers: …").
+
+### F10. PWA (phase 4)
+
+- Web app manifest, icons, service worker, "Add to Home Screen" instructions page.
+- Web push notifications (iOS requires the app to be installed to the home screen first).
+- Offline: read-only cached view of the current week.
+
+---
+
+## 6. Newsletter engine
+
+### 6.1 Architecture
+
+```
+buildNewsletterData(userId, kind, periodStart)  → NewsletterData (pure, deterministic, tested)
+summarize(NewsletterData)                        → string | null  (optional AI)
+render(NewsletterData, summary)                  → HTML (in-app + email)
+```
+
+- `NewsletterData` is the source of truth and is always complete. AI summary is a bonus
+  paragraph at the top. If AI fails, the edition still ships without it.
+- Editions are per **user** (private items differ between people).
+- Stored in `newsletters`; idempotent via `unique (user_id, kind, period_start)`.
+
+### 6.2 Editions & sections
+
+| Edition | When | Sections |
+|---|---|---|
+| Daily | every morning | Today's events (with times) · Due today · Prep steps due today · Overdue (last 7 days, not done) |
+| Weekly | Sunday | The week ahead by day · Deadlines this week · Prep to start this week · Recurring this week · Done last week (count + list) |
+| Monthly | 1st of month | Key dates · Deadlines · **Start now** (prep steps falling this month) · Recurring this month · Goals: last month's check-in + progress · **Heavy weeks** flags · Coming next month preview · This month last year · Done last month |
+| Yearly | Jan 1 | Goals overview + year-end results · Big dates for the year (renewals, trips, semester dates) · Year in review: completions by hat and month |
+
+### 6.3 "Heavy period" detection (deterministic)
+
+Flag a week as heavy when **any** of: ≥ N dated occurrences (default 8), any multi-day event
+overlapping ≥ 2 other deadlines/events, or ≥ 3 deadlines. The flag text names the
+reasons ("2 trips + finals"). AI may rephrase it but never invents it.
+
+### 6.4 Delivery
+
+- In-app: newsletters page (archive, unread badge). Always on.
+- Email: per-edition toggles in `newsletter_prefs` (defaults: daily off, others on).
+- Email requires a verified sending domain in Resend for recipients beyond the account owner.
+
+---
+
+## 7. AI usage & cost controls
+
+| Feature | Model | Approx. tokens/call | Approx. cost/call |
+|---|---|---|---|
+| Fast capture | `claude-haiku-5-5` | ~1.5K in / 300 out | ~$0.0003 |
+| Daily summary (optional) | `claude-haiku-5-5` | ~3K in / 500 out | ~$0.0006 |
+| Weekly / monthly / yearly summary | `claude-haiku-5-5` (configurable) | ~5–15K in / 1–2K out | ~$0.001–0.003 |
+| Syllabus extraction | `claude-sonnet-5-5` | ~10K in / 3K out | ~$0.05 |
+
+Prices used: Haiku 5.5 $0.10 / $0.50 per M tokens (prompts ≤100K); Sonnet 5.5 $2 / $10.
+Re-check before launch. Expected total for two users: well under $1/month.
+
+Controls:
+- `AI_ENABLED` env flag (global kill switch) + per-feature toggles.
+- `AI_MONTHLY_BUDGET_USD` (default 2.00): log every call to `ai_usage`; when the month's total
+  reaches the budget, features fall back to non-AI behavior and show a small notice.
+- Daily summaries are **off by default** (deterministic daily edition is enough).
+- Keep prompts small: send only the structured section data, never the full item table.
+- Never send more than needed: no notes field content in newsletter prompts unless relevant.
+
+---
+
+## 8. Scheduling
+
+- **One** Vercel cron (Hobby plan allows once per day, UTC, fires anywhere within the hour):
+  `vercel.json` → `"0 11 * * *"` → `GET /api/cron/daily`
+  (11:00 UTC = 5am CST / 6am CDT; may land up to ~59 min later).
+- Protect the route with `Authorization: Bearer ${CRON_SECRET}`.
+- The job, per user: compute the local date in the household timezone; always build the daily
+  edition; also weekly if local Sunday; monthly if local 1st; yearly if Jan 1. Skip editions
+  that already exist (idempotent). Send emails per prefs.
+- Side benefit: the daily DB activity keeps the Supabase free project from auto-pausing
+  (free projects pause after ~7 days of low activity).
+- Design so the scheduler can be swapped (e.g. GitHub Actions or Supabase pg_cron) without
+  changing the job code.
+
+---
+
+## 9. Security & privacy
+
+- Auth required on every page and API route. RLS on every table (deny by default).
+- Anthropic, Resend, and Supabase service keys are **server-only** env vars; never
+  `NEXT_PUBLIC_*`.
+- Don't store full account, policy, or card numbers in notes; show a gentle hint in the notes
+  field placeholder. Contact names/phone numbers are fine.
+- Supabase free plan has no automatic backups → provide a **JSON export** (Settings → Export)
+  and run it monthly; consider a scheduled export later.
+- Strip notes from AI prompts by default (see §7).
+
+---
+
+## 10. Build phases
+
+### Phase 1 — Foundation (no AI)
+- Next.js + Supabase setup, magic-link auth, household auto-created on first login.
+- Schema + RLS + seed hats. Sharing columns exist from day one.
+- Item CRUD for all five types, notes, prep steps, recurrence (RRULE), occurrence overrides.
+- Calendar month/week/day + agenda; hat/type filters.
+- Check-off + done log page.
+- Goals + check-ins (basic).
+- JSON export (Settings → Export) — pulled forward from §9 since the free plan has no backups.
+- Tests: recurrence expansion, prep-step date math, DST boundaries, RLS policies.
+
+**Done when:** you can run your real life in it for a week without AI.
+
+### Phase 2 — Newsletters + AI
+- Newsletter builder (pure, tested) + renderer + in-app archive.
+- Daily cron route + `vercel.json`.
+- Optional AI summary + `ai_usage` logging + budget guard.
+- Email delivery via Resend + prefs page.
+- Fast capture (AI + chrono-node fallback) with confirm card.
+
+### Phase 3 — Time-savers
+- Template packs + picker.
+- Syllabus import (text first, then PDF).
+- Heavy-week detection refinements; "this month last year" section.
+
+### Phase 4 — Sharing & phone
+- Invites, per-item visibility UI, hat default visibility, assignment.
+- PWA manifest + service worker + install guide.
+- Web push notifications (optional reminder at prep-step dates).
+
+### Later / maybe
+- Read-only `.ics` subscription feed (shows events in Apple/Google Calendar without sync).
+- Google Calendar two-way sync.
+- TimeTree data import (if an export path exists).
+- Native iOS app.
+
+---
+
+## 11. Free-tier constraints to respect
+
+| Service | Free limit that matters | How we handle it |
+|---|---|---|
+| Vercel Hobby | Cron once/day, UTC, ±59 min | Single daily job decides all editions |
+| Supabase Free | Pauses after ~7 days low activity; no backups | Daily cron keeps it active; JSON export |
+| Resend Free | 3,000 emails/mo, 100/day | Two users ≈ <100/mo |
+| Claude API | Paid per token (separate from Claude.ai subscription) | Haiku default, budget cap, AI-off fallback |
+
+---
+
+## 12. Environment variables
+
+```
+NEXT_PUBLIC_SUPABASE_URL=
+NEXT_PUBLIC_SUPABASE_ANON_KEY=
+SUPABASE_SERVICE_ROLE_KEY=        # server only
+ANTHROPIC_API_KEY=                # server only
+RESEND_API_KEY=                   # server only
+EMAIL_FROM=                       # e.g. "Mental Load <newsletter@yourdomain.com>"
+CRON_SECRET=
+AI_ENABLED=true
+AI_MONTHLY_BUDGET_USD=2.00
+APP_TIMEZONE=America/Chicago
+```
+
+---
+
+## 13. Open questions
+
+- App name (placeholder: "Mental Load").
+- Sending domain for email (needed to email the second user).
+- Whether daily email should exist at all, or daily stays in-app only.
+- Goal check-in reminder: newsletter only, or also a push notification?
