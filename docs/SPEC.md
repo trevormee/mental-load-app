@@ -385,6 +385,13 @@ Controls:
 ## 9. Security & privacy
 
 - Auth required on every page and API route. RLS on every table (deny by default).
+- Auth (Phase 1): magic link via `signInWithOtp` with PKCE → `/auth/callback` exchanges the
+  code for a cookie session. Middleware refreshes the session and redirects signed-out
+  requests to `/login?next=…` (`next` is sanitized to in-app paths only). The link must be
+  opened in the same browser it was requested from.
+- Sign-ups: `ALLOWED_EMAILS` blocks other emails in the login action, but the anon key can
+  still call Supabase Auth directly — so after both accounts exist, **disable new sign-ups in
+  the hosted Supabase project**.
 - Anthropic, Resend, and Supabase service keys are **server-only** env vars; never
   `NEXT_PUBLIC_*`.
 - Don't store full account, policy, or card numbers in notes; show a gentle hint in the notes
@@ -458,6 +465,7 @@ CRON_SECRET=
 AI_ENABLED=true
 AI_MONTHLY_BUDGET_USD=2.00
 APP_TIMEZONE=America/Chicago
+ALLOWED_EMAILS=                   # optional sign-in allowlist (comma-separated)
 ```
 
 ---

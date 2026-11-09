@@ -1,0 +1,21 @@
+/** Routes reachable while signed out. Everything else requires a session. */
+const PUBLIC_PATHS = ["/login", "/auth/callback"];
+
+export function isPublicPath(pathname: string): boolean {
+  return PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+}
+
+export const DEFAULT_AFTER_LOGIN = "/calendar";
+
+/**
+ * Sanitizes a post-login redirect target so it can only point inside this app
+ * (prevents open redirects like `?next=https://evil.com` or `?next=//evil.com`).
+ */
+export function safeNextPath(next: string | null | undefined): string {
+  if (!next || !next.startsWith("/") || next.startsWith("//") || next.startsWith("/\\")) {
+    return DEFAULT_AFTER_LOGIN;
+  }
+  if (/[\u0000-\u001f]/.test(next)) return DEFAULT_AFTER_LOGIN;
+  if (isPublicPath(next.split(/[?#]/)[0]!)) return DEFAULT_AFTER_LOGIN;
+  return next;
+}
