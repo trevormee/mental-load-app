@@ -58,7 +58,7 @@ idempotent.
 - `npm test` — unit tests (Vitest, `src/**/*.test.ts`, runs with TZ=Asia/Tokyo on purpose)
 - `npm run test:db` — RLS/policy tests against local Supabase (`tests/db/`; needs `npm run db:start`)
 - `npm run typecheck` · `npm run lint`
-- `npm run db:start` / `db:stop` — local Supabase in Docker (Studio: http://127.0.0.1:54323, Mailpit: :54324)
+- `npm run db:start` / `db:stop` — local Supabase in Docker (skips realtime/storage/edge/analytics to save RAM) (Studio: http://127.0.0.1:54323, Mailpit: :54324)
 - `npm run db:reset` — rebuild local DB from `supabase/migrations/` + `supabase/seed.sql`
 - `npm run db:types` — regenerate `src/lib/db/database.types.ts`
 - `npm run db:push` — apply migrations to the hosted project (once linked)
