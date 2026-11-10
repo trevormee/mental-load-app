@@ -236,6 +236,19 @@ ai_usage        (id, user_id, feature text, model text, input_tokens int, output
 **Done when:** a monthly recurring item, a deadline with two prep steps, a timed event, and a
 3-day trip all render correctly across a DST change.
 
+**Implementation notes (Phase 1, step 6):**
+- `GET /api/calendar?start&end` (inclusive, ≤ 100 days) expands visible items server-side
+  (RLS-scoped) into entries via `src/lib/calendar/entries.ts` (pure, tested).
+- Times are sent as household wall-clock strings with no offset and FullCalendar runs with
+  `timeZone="UTC"`, so 2 PM shows as 2 PM in any browser timezone. "Now"/"today" are computed
+  in the household timezone. Times are *not* converted to a traveler's local time.
+- Person filter: "Mine" = owned by or assigned to me; "<name>'s" = owned by or assigned to
+  them; "Shared only" = visibility shared. Filters, view and date live in the URL.
+- Phones default to the Agenda (list) view. Clicking a day or time slot opens a new item
+  prefilled with that date (and a one-hour time for slots).
+- Middleware returns 401 JSON (not a login redirect) for signed-out `/api/*` requests. The
+  Phase 2 cron route must be exempted and authenticate with `CRON_SECRET` instead.
+
 ### F2. Items & item editor
 
 - Create/edit/archive all five types with type-specific fields.

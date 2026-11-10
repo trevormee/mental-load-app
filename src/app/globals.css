@@ -17,3 +17,31 @@ body {
   background: var(--background);
   color: var(--foreground);
 }
+
+/* ── Calendar (FullCalendar) ─────────────────────────────────────────────── */
+.ml-calendar .fc {
+  --fc-border-color: #e2e8f0;
+  --fc-today-bg-color: #fef9c3;
+  --fc-page-bg-color: #ffffff;
+  --fc-neutral-bg-color: #f8fafc;
+  --fc-list-event-hover-bg-color: #f1f5f9;
+  --fc-button-bg-color: #ffffff;
+  --fc-button-border-color: #cbd5e1;
+  --fc-button-text-color: #334155;
+  --fc-button-hover-bg-color: #f1f5f9;
+  --fc-button-hover-border-color: #94a3b8;
+  --fc-button-active-bg-color: #0f172a;
+  --fc-button-active-border-color: #0f172a;
+  --fc-now-indicator-color: #dc2626;
+  font-size: 0.875rem;
+}
+.ml-calendar .fc .fc-button { font-size: 0.8125rem; padding: 0.3rem 0.6rem; text-transform: none; box-shadow: none; }
+.ml-calendar .fc .fc-button-primary:not(:disabled).fc-button-active { color: #ffffff; }
+.ml-calendar .fc .fc-toolbar-title { font-size: 1.125rem; font-weight: 600; }
+.ml-calendar .fc .fc-event { cursor: pointer; }
+.ml-calendar .fc .ml-prep { border-style: dashed; font-style: italic; }
+.ml-calendar .fc .ml-deadline { font-weight: 600; }
+@media (max-width: 639px) {
+  .ml-calendar .fc .fc-toolbar { flex-wrap: wrap; gap: 0.5rem; }
+  .ml-calendar .fc .fc-toolbar-title { font-size: 1rem; width: 100%; order: -1; text-align: center; }
+}

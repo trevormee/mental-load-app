@@ -30,6 +30,9 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
   const signedIn = Boolean(data?.claims?.sub);
   const { pathname, search } = request.nextUrl;
 
+  if (!signedIn && pathname.startsWith("/api/")) {
+    return copyCookies(response, NextResponse.json({ error: "unauthorized" }, { status: 401 }));
+  }
   if (!signedIn && !isPublicPath(pathname)) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
