@@ -11,6 +11,9 @@ import { formatInTimeZone } from "date-fns-tz";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { HatDot } from "@/components/HatChip";
+import type { OccurrenceChange } from "@/components/OccurrenceControls";
+import { resetOccurrence } from "@/app/(app)/items/occurrenceActions";
+import { OccurrenceDialog } from "./OccurrenceDialog";
 import {
   filtersToParams,
   matchesFilters,
@@ -24,7 +27,7 @@ import type { HatRow, MemberRow } from "@/lib/items/queries";
 import type { ItemType } from "@/lib/occurrences";
 
 type Range = { start: string; end: string };
-type Loaded = { range: Range; entries: CalendarEntry[]; brokenItemIds: string[] };
+type Loaded = { range: Range; key: number; entries: CalendarEntry[]; brokenItemIds: string[] };
 
 const chip = (on: boolean) =>
   `inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs whitespace-nowrap ${
@@ -54,6 +57,9 @@ export default function CalendarView({
   const [view, setView] = useState<{ type: string; date: string } | null>(null);
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [notice, setNotice] = useState<{ text: string; undo?: OccurrenceChange } | null>(null);
 
   // This component only renders in the browser (loaded with ssr: false), so window is available.
   const [startView] = useState<View>(
@@ -72,14 +78,14 @@ export default function CalendarView({
           return;
         }
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const body = (await res.json()) as Omit<Loaded, "range">;
-        setLoaded({ range, ...body });
+        const body = (await res.json()) as Omit<Loaded, "range" | "key">;
+        setLoaded({ range, key: reloadKey, ...body });
       })
       .catch((e: unknown) => {
         if ((e as Error).name !== "AbortError") setError("Couldn't load the calendar. Check your connection and try again.");
       });
     return () => ctrl.abort();
-  }, [range, router]);
+  }, [range, router, reloadKey]);
 
   // Keep view, date and filters in the URL (no navigation), so refresh/back keep your place.
   useEffect(() => {
@@ -100,7 +106,28 @@ export default function CalendarView({
   }, []);
 
   const hatById = useMemo(() => new Map(hats.map((h) => [h.id, h])), [hats]);
-  const loading = range !== null && (loaded === null || loaded.range !== range) && !error;
+  const reloading = loaded !== null && loaded.key !== reloadKey;
+  const selected = loaded?.entries.find((e) => e.id === selectedId) ?? null;
+
+  function onOccurrenceChanged(change: OccurrenceChange) {
+    const entry = loaded?.entries.find((e) => e.itemId === change.itemId && e.occurrenceDate === change.occurrenceDate);
+    const what = `${entry?.itemTitle ?? "Item"} on ${change.occurrenceDate}`;
+    setNotice(
+      change.kind === "skipped"
+        ? { text: `Skipped ${what}.`, undo: change }
+        : change.kind === "moved"
+          ? { text: `Moved ${what}.`, undo: change }
+          : { text: `${what} is back on its usual date.` },
+    );
+    setReloadKey((k) => k + 1);
+  }
+
+  async function undo(change: OccurrenceChange) {
+    const res = await resetOccurrence(change.itemId, change.occurrenceDate);
+    setNotice(res.ok ? { text: "Undone." } : { text: res.message });
+    setReloadKey((k) => k + 1);
+  }
+  const loading = range !== null && (loaded === null || loaded.range !== range || reloading) && !error;
 
   const events: EventInput[] = useMemo(() => {
     if (!loaded) return [];
@@ -182,6 +209,30 @@ export default function CalendarView({
         </span>
       </div>
 
+      {notice && (
+        <div role="status" className="flex flex-wrap items-center gap-3 rounded-md bg-slate-900 px-3 py-2 text-sm text-white">
+          <span>{notice.text}</span>
+          {notice.undo && (
+            <button type="button" className="font-medium underline" onClick={() => undo(notice.undo!)}>
+              Undo
+            </button>
+          )}
+          <button type="button" className="ml-auto text-slate-300 hover:text-white" aria-label="Dismiss" onClick={() => setNotice(null)}>
+            ✕
+          </button>
+        </div>
+      )}
+
+      {selected && (
+        <OccurrenceDialog
+          entry={selected}
+          hatName={hatById.get(selected.hatId)?.name ?? ""}
+          hatColor={hatById.get(selected.hatId)?.color ?? "#64748b"}
+          onClose={() => setSelectedId(null)}
+          onChanged={onOccurrenceChanged}
+        />
+      )}
+
       {error && (
         <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-800">
           {error}
@@ -226,7 +277,7 @@ export default function CalendarView({
           datesSet={onDatesSet}
           eventClick={(arg: EventClickArg) => {
             arg.jsEvent.preventDefault();
-            router.push(`/items/${arg.event.extendedProps.itemId as string}`);
+            setSelectedId(arg.event.id);
           }}
           dateClick={(arg: DateClickArg) => {
             const date = arg.dateStr.slice(0, 10);

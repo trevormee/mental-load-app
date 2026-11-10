@@ -91,6 +91,16 @@ function isOriginalDate(item: ExpandableItem & { startDate: ISODate }, d: ISODat
   return originalDates(item, d, d).length > 0;
 }
 
+/**
+ * True if `date` is an original (un-overridden) occurrence date of `item`. Used to validate
+ * skip/move requests so overrides only ever target real occurrences. Archived items count,
+ * since their schedule still exists.
+ */
+export function isOccurrenceOf(item: ExpandableItem, date: ISODate): boolean {
+  if (item.startDate === null || item.type === "goal" || item.type === "backlog") return false;
+  return isOriginalDate({ ...item, startDate: item.startDate }, date);
+}
+
 function toMinutes(t: WallTime): number {
   const [h, m] = normalizeTime(t).split(":").map(Number) as [number, number];
   return h * 60 + m;

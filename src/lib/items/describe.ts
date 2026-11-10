@@ -1,10 +1,21 @@
 import type { Database } from "@/lib/db/database.types";
 import { formatISODate, formatWallTime } from "@/lib/dates/isoDate";
-import type { ExpandableItem, PrepStep } from "@/lib/occurrences";
+import type { ExpandableItem, OccurrenceOverride, PrepStep } from "@/lib/occurrences";
 import { describeRrule } from "@/lib/recurrence/presets";
 
 export type ItemRow = Database["public"]["Tables"]["items"]["Row"];
 export type PrepStepRow = Database["public"]["Tables"]["prep_steps"]["Row"];
+export type OverrideRow = Database["public"]["Tables"]["occurrence_overrides"]["Row"];
+
+export function toOverride(row: OverrideRow): OccurrenceOverride {
+  return {
+    itemId: row.item_id,
+    occurrenceDate: row.occurrence_date,
+    action: row.action as "skip" | "move",
+    newDate: row.new_date,
+    newTime: row.new_time,
+  };
+}
 
 export function toExpandable(row: ItemRow): ExpandableItem {
   return {

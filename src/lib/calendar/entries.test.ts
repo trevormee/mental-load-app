@@ -18,7 +18,7 @@ function item(p: Partial<ExpandableItem> & { id: string }): ExpandableItem {
   return { type: "event", status: "active", startDate: null, endDate: null, startTime: null, endTime: null, rrule: null, rruleUntil: null, ...p };
 }
 function info(id: string, p: Partial<EntryItemInfo> = {}): EntryItemInfo {
-  return { id, title: id, type: "event", hatId: "home", ownerId: ME, assignedTo: null, visibility: "private", ...p };
+  return { id, title: id, type: "event", hatId: "home", ownerId: ME, assignedTo: null, visibility: "private", repeats: false, ...p };
 }
 
 /** F1 "done when": monthly recurring, deadline + 2 prep steps, timed event, 3-day trip, across the Nov 1, 2026 DST change. */
@@ -31,7 +31,7 @@ function scenario(range = { start: "2026-10-25", end: "2026-11-07" }) {
     item({ id: "drive", startDate: "2026-10-31", endDate: "2026-11-01", startTime: "08:00", endTime: "17:00" }),
   ];
   const infos = new Map<string, EntryItemInfo>([
-    ["meds", info("meds", { type: "recurring", hatId: "pets", visibility: "shared" })],
+    ["meds", info("meds", { type: "recurring", hatId: "pets", visibility: "shared", repeats: true })],
     ["renewal", info("renewal", { type: "deadline", ownerId: HER, visibility: "shared" })],
     ["dentist", info("dentist", { hatId: "health" })],
     ["trip", info("trip", { visibility: "shared", assignedTo: HER })],
@@ -51,11 +51,11 @@ describe("buildEntries — F1 scenario across DST", () => {
   const es = scenario();
 
   it("monthly recurring renders on the 1st as all-day", () => {
-    expect(byId(es, "o:meds:2026-11-01")).toMatchObject({ start: "2026-11-01", end: "2026-11-02", allDay: true, kind: "occurrence" });
+    expect(byId(es, "o:meds:2026-11-01")).toMatchObject({ start: "2026-11-01", end: "2026-11-02", allDay: true, kind: "occurrence", repeats: true });
   });
 
   it("deadline renders as 'Due:' all-day, with two prep entries", () => {
-    expect(byId(es, "o:renewal:2026-11-05")).toMatchObject({ title: "Due: renewal", start: "2026-11-05", allDay: true });
+    expect(byId(es, "o:renewal:2026-11-05")).toMatchObject({ title: "Due: renewal", itemTitle: "renewal", start: "2026-11-05", allDay: true });
     expect(byId(es, "p:quotes:2026-11-05")).toMatchObject({ kind: "prep", start: "2026-10-26", end: "2026-10-27", parentDate: "2026-11-05", title: "Prep: Shop quotes (renewal)" });
     expect(byId(es, "p:decide:2026-11-05")).toMatchObject({ start: "2026-11-02" });
   });

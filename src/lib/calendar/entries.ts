@@ -16,6 +16,8 @@ export interface EntryItemInfo {
   ownerId: string;
   assignedTo: string | null;
   visibility: "private" | "shared";
+  /** Has an RRULE, so single dates can be skipped/moved. */
+  repeats: boolean;
 }
 
 export interface CalendarEntry {
@@ -26,6 +28,9 @@ export interface CalendarEntry {
   /** Original occurrence date (stable key for overrides/completions). */
   occurrenceDate: ISODate;
   title: string;
+  /** The item's own title (without "Due:"/"Prep:" decorations). */
+  itemTitle: string;
+  repeats: boolean;
   /** Wall-clock: "YYYY-MM-DD" (all-day) or "YYYY-MM-DDTHH:MM:00". */
   start: string;
   /** Exclusive for all-day; null when unknown (timed event without end time). */
@@ -48,6 +53,8 @@ export function occurrenceEntry(o: Occurrence, item: EntryItemInfo): CalendarEnt
     itemId: item.id,
     occurrenceDate: o.occurrenceDate,
     title: item.type === "deadline" ? `Due: ${item.title}` : item.title,
+    itemTitle: item.title,
+    repeats: item.repeats,
     itemType: item.type,
     hatId: item.hatId,
     ownerId: item.ownerId,
@@ -81,6 +88,8 @@ export function prepEntry(p: PrepOccurrence, item: EntryItemInfo): CalendarEntry
     itemId: item.id,
     occurrenceDate: p.occurrenceDate,
     title: `Prep: ${p.title} (${item.title})`,
+    itemTitle: item.title,
+    repeats: item.repeats,
     start: p.date,
     end: addDays(p.date, 1),
     allDay: true,

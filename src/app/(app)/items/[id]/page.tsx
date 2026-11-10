@@ -6,11 +6,12 @@ import { Linkified } from "@/components/Linkified";
 import { requireUserId } from "@/lib/auth/session";
 import { HOUSEHOLD_TZ } from "@/lib/config";
 import { addDays, formatISODate, formatWallTime, todayInTz } from "@/lib/dates/isoDate";
-import { describeOffset, describeWhen, toExpandable, toPrepStep } from "@/lib/items/describe";
+import { describeOffset, describeWhen, toExpandable, toOverride, toPrepStep } from "@/lib/items/describe";
 import { ITEM_TYPE_LABELS, MAX_PREP_OFFSET_DAYS } from "@/lib/items/input";
 import { loadHousehold, loadItem } from "@/lib/items/queries";
 import { expandItem, expandPrepSteps, type ItemType } from "@/lib/occurrences";
 import { ArchiveButton, DeleteButton } from "./ItemActions";
+import { ItemOccurrenceControls, UndoSkipButton } from "./ItemOccurrenceControls";
 
 export const metadata: Metadata = { title: "Item · Mental Load" };
 
@@ -21,7 +22,7 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
   const { userId, supabase } = await requireUserId();
   const [loaded, { hats, members }] = await Promise.all([loadItem(supabase, id), loadHousehold(supabase)]);
   if (!loaded) notFound();
-  const { item, prepSteps } = loaded;
+  const { item, prepSteps, overrides } = loaded;
 
   const hat = hats.find((h) => h.id === item.hat_id);
   const owner = members.find((m) => m.id === item.owner_id);
@@ -33,12 +34,15 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
   // Upcoming occurrences (computed, never stored) with each one's prep-step dates.
   const exp = toExpandable({ ...item, status: "active" });
   const steps = prepSteps.map(toPrepStep);
+  const ovr = overrides.map(toOverride);
+  const repeats = item.rrule !== null;
+  const skipped = overrides.filter((o) => o.action === "skip" && o.occurrence_date >= today);
   let upcoming: { date: string; endDate: string; occurrenceDate: string; startTime: string | null; moved: boolean; prep: { title: string; date: string; offsetDays: number }[] }[] = [];
   let scheduleError = false;
   try {
-    const occ = expandItem(exp, [], { start: today, end: addDays(today, 3 * 366) }, HOUSEHOLD_TZ).slice(0, 5);
+    const occ = expandItem(exp, ovr, { start: today, end: addDays(today, 3 * 366) }, HOUSEHOLD_TZ).slice(0, 5);
     const last = occ.at(-1);
-    const prep = last ? expandPrepSteps(exp, steps, [], { start: addDays(today, -MAX_PREP_OFFSET_DAYS), end: last.date }, HOUSEHOLD_TZ) : [];
+    const prep = last ? expandPrepSteps(exp, steps, ovr, { start: addDays(today, -MAX_PREP_OFFSET_DAYS), end: last.date }, HOUSEHOLD_TZ) : [];
     upcoming = occ.map((o) => ({
       ...o,
       prep: prep.filter((p) => p.occurrenceDate === o.occurrenceDate).map((p) => ({ title: p.title, date: p.date, offsetDays: p.offsetDays })),
@@ -121,7 +125,13 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
                   {formatISODate(o.date, "EEE, MMM d, yyyy")}
                   {o.endDate !== o.date && ` – ${formatISODate(o.endDate, "EEE, MMM d")}`}
                   {o.startTime && <span className="text-slate-500"> · {formatWallTime(o.startTime)}</span>}
+                  {o.moved && <span className="text-amber-800"> · moved from {formatISODate(o.occurrenceDate, "MMM d")}</span>}
                 </div>
+                {repeats && !archived && (
+                  <div className="mt-1.5">
+                    <ItemOccurrenceControls itemId={item.id} occurrenceDate={o.occurrenceDate} date={o.date} time={o.startTime} moved={o.moved} />
+                  </div>
+                )}
                 {o.prep.length > 0 && (
                   <ul className="mt-1 space-y-0.5 pl-4 text-xs text-slate-600">
                     {o.prep.map((p) => (
@@ -135,6 +145,19 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
               </li>
             ))}
           </ul>
+          {skipped.length > 0 && (
+            <div className="mt-3 border-t border-slate-100 pt-3">
+              <h3 className="text-xs font-medium tracking-wide text-slate-500 uppercase">Skipped dates</h3>
+              <ul className="mt-1 space-y-1 text-sm">
+                {skipped.map((o) => (
+                  <li key={o.id} className="flex items-center gap-2">
+                    <span className="text-slate-500 line-through">{formatISODate(o.occurrence_date, "EEE, MMM d, yyyy")}</span>
+                    <UndoSkipButton itemId={item.id} occurrenceDate={o.occurrence_date} />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </section>
       )}
     </div>

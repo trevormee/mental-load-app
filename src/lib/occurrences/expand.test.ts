@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import {
+  isOccurrenceOf,
   expandAll,
   expandItem,
   expandPrepSteps,
@@ -370,5 +371,17 @@ describe("expandAll — F1 'done when' scenario across the Nov 1, 2026 DST chang
     const { occurrences } = expandAll([bad, ...items], [], [], range("2026-11-01", "2026-11-08"), TZ, onError);
     expect(onError).toHaveBeenCalledWith("bad", expect.anything());
     expect(occurrences.length).toBeGreaterThan(0);
+  });
+});
+
+describe("isOccurrenceOf", () => {
+  it("true only for real original occurrence dates", () => {
+    const monthly = item({ type: "recurring", startDate: "2026-11-01", rrule: "FREQ=MONTHLY;BYMONTHDAY=1", rruleUntil: "2027-03-01" });
+    expect(isOccurrenceOf(monthly, "2026-12-01")).toBe(true);
+    expect(isOccurrenceOf(monthly, "2026-12-02")).toBe(false);
+    expect(isOccurrenceOf(monthly, "2026-10-01")).toBe(false); // before start
+    expect(isOccurrenceOf(monthly, "2027-04-01")).toBe(false); // after until
+    expect(isOccurrenceOf(item({ startDate: "2026-11-12" }), "2026-11-12")).toBe(true);
+    expect(isOccurrenceOf(item({ type: "backlog" }), "2026-11-12")).toBe(false);
   });
 });

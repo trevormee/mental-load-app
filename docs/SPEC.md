@@ -272,6 +272,19 @@ ai_usage        (id, user_id, feature text, model text, input_tokens int, output
   DB trigger). Only the owner sees Delete.
 - "Schedule" on a backlog item opens the editor as an event or deadline.
 
+**Implementation notes (Phase 1, step 7: this date vs. the series):**
+- Skip/move apply only to items with an RRULE; one-off items are just edited. Server actions
+  (`items/occurrenceActions.ts`) verify the date is a real occurrence (`isOccurrenceOf`) and
+  upsert one override per `(item_id, occurrence_date)`.
+- Move rules (`planMove`, tested): all-day items stay all-day; timed items keep their time and
+  duration unless a new time is given; moving back to the original date+time deletes the
+  override. Only changed parts are stored.
+- Calendar: clicking an entry opens a panel (skip / move / undo move / edit series / open
+  item) with an Undo banner afterwards. Item page: per-date skip/move and a "Skipped dates"
+  list with Restore. Prep steps follow a moved date.
+- Editing the series doesn't delete overrides; overrides for dates no longer in the
+  schedule are ignored by the engine.
+
 ### F3. Done log
 
 - Checking off writes a `completions` row; undo deletes it.

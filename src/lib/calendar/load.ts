@@ -1,8 +1,8 @@
 import type { createClient } from "@/lib/supabase/server";
-import { addDays, type ISODate } from "@/lib/dates/isoDate";
-import { toExpandable, toPrepStep } from "@/lib/items/describe";
+import { addDays } from "@/lib/dates/isoDate";
+import { toExpandable, toOverride, toPrepStep } from "@/lib/items/describe";
 import { DATED_TYPES, MAX_PREP_OFFSET_DAYS } from "@/lib/items/input";
-import { expandAll, type DateRange, type ItemType, type OccurrenceOverride } from "@/lib/occurrences";
+import { expandAll, type DateRange, type ItemType } from "@/lib/occurrences";
 import { buildEntries, type CalendarEntry, type EntryItemInfo } from "./entries";
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
@@ -45,16 +45,11 @@ export async function loadCalendarEntries(
         ownerId: i.owner_id,
         assignedTo: i.assigned_to,
         visibility: i.visibility as "private" | "shared",
+        repeats: i.rrule !== null,
       },
     ]),
   );
-  const ovr: OccurrenceOverride[] = overrides.data.map((o) => ({
-    itemId: o.item_id,
-    occurrenceDate: o.occurrence_date as ISODate,
-    action: o.action as "skip" | "move",
-    newDate: o.new_date,
-    newTime: o.new_time,
-  }));
+  const ovr = overrides.data.map(toOverride);
 
   const brokenItemIds: string[] = [];
   const { occurrences, prep } = expandAll(items.map(toExpandable), ovr, steps.data.map(toPrepStep), range, tz, (id) => brokenItemIds.push(id));

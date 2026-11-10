@@ -19,12 +19,14 @@ export async function loadHousehold(supabase: Supabase): Promise<{ hats: HatRow[
 /** One item + its prep steps, or null if missing / not visible to the caller. */
 export async function loadItem(supabase: Supabase, id: string) {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
-  const [item, steps] = await Promise.all([
+  const [item, steps, overrides] = await Promise.all([
     supabase.from("items").select("*").eq("id", id).maybeSingle(),
     supabase.from("prep_steps").select("*").eq("item_id", id).order("offset_days", { ascending: false }),
+    supabase.from("occurrence_overrides").select("*").eq("item_id", id).order("occurrence_date"),
   ]);
   if (item.error) throw item.error;
   if (!item.data) return null;
   if (steps.error) throw steps.error;
-  return { item: item.data, prepSteps: steps.data };
+  if (overrides.error) throw overrides.error;
+  return { item: item.data, prepSteps: steps.data, overrides: overrides.data };
 }
