@@ -80,6 +80,22 @@ export function zonedInstant(date: ISODate, time: WallTime, tz: string): Date {
   return new Date(naiveUTC - offsetBefore);
 }
 
+/**
+ * Formats a calendar date with a date-fns pattern (e.g. "EEE, MMM d"). Formats in UTC so the
+ * machine's timezone can never shift the day.
+ */
+export function formatISODate(iso: ISODate, pattern: string): string {
+  return formatInTimeZone(isoToUTCDate(iso), "UTC", pattern);
+}
+
+/** "14:30" → "2:30 PM"; "09:00" → "9 AM". */
+export function formatWallTime(t: WallTime): string {
+  const [h, m] = normalizeTime(t).split(":").map(Number) as [number, number];
+  const suffix = h < 12 ? "AM" : "PM";
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  return m === 0 ? `${h12} ${suffix}` : `${h12}:${String(m).padStart(2, "0")} ${suffix}`;
+}
+
 /** Today's calendar date in `tz` at instant `now`. */
 export function todayInTz(tz: string, now: Date = new Date()): ISODate {
   return formatInTimeZone(now, tz, "yyyy-MM-dd");
