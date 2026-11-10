@@ -41,6 +41,9 @@ body {
 .ml-calendar .fc .fc-event { cursor: pointer; }
 .ml-calendar .fc .ml-prep { border-style: dashed; font-style: italic; }
 .ml-calendar .fc .ml-deadline { font-weight: 600; }
+.ml-calendar .fc .ml-done { opacity: 0.55; }
+.ml-calendar .fc .ml-done .fc-event-title,
+.ml-calendar .fc .ml-done .fc-list-event-title { text-decoration: line-through; }
 @media (max-width: 639px) {
   .ml-calendar .fc .fc-toolbar { flex-wrap: wrap; gap: 0.5rem; }
   .ml-calendar .fc .fc-toolbar-title { font-size: 1rem; width: 100%; order: -1; text-align: center; }

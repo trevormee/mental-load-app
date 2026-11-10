@@ -290,6 +290,18 @@ ai_usage        (id, user_id, feature text, model text, input_tokens int, output
 - Checking off writes a `completions` row; undo deletes it.
 - Done log page: reverse-chronological, filter by hat/person/month, with counts per month.
 
+**Implementation notes (Phase 1, step 8):**
+- Check off from the calendar panel (with an optional note), the item page (upcoming dates,
+  their prep steps, and a "Last 30 days" list for catching up), and backlog items (once,
+  no date). Goals don't check off; they use check-ins (F4).
+- Server actions validate the target (`completionTargetError`, tested): the date must be a
+  real, un-skipped occurrence; backlog has no date; prep steps must belong to the item (FK).
+  Marking done twice is a no-op. Done occurrences hide skip/move until undone.
+- Calendar entries carry `done`/`doneBy` (strikethrough + ✓; "Done" filter toggle). The
+  partner sees who checked it off.
+- Done log groups by household-local day/month (`src/lib/done/doneLog.ts`, DST-aware month
+  bounds), shows the last 12 months' counts, and supports undo.
+
 ### F4. Goals
 
 - Goal item with target, unit, direction, period (monthly default).

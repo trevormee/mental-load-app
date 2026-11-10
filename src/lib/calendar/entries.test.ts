@@ -22,7 +22,7 @@ function info(id: string, p: Partial<EntryItemInfo> = {}): EntryItemInfo {
 }
 
 /** F1 "done when": monthly recurring, deadline + 2 prep steps, timed event, 3-day trip, across the Nov 1, 2026 DST change. */
-function scenario(range = { start: "2026-10-25", end: "2026-11-07" }) {
+function scenario(range = { start: "2026-10-25", end: "2026-11-07" }, done: Map<string, string> = new Map()) {
   const items = [
     item({ id: "meds", type: "recurring", startDate: "2026-10-01", rrule: "FREQ=MONTHLY;BYMONTHDAY=1" }),
     item({ id: "renewal", type: "deadline", startDate: "2026-11-05" }),
@@ -42,7 +42,7 @@ function scenario(range = { start: "2026-10-25", end: "2026-11-07" }) {
     { id: "decide", itemId: "renewal", title: "Decide", offsetDays: 3 },
   ];
   const { occurrences, prep: prepOcc } = expandAll(items, [], prep, range, TZ);
-  return buildEntries(occurrences, prepOcc, infos);
+  return buildEntries(occurrences, prepOcc, infos, done);
 }
 
 const byId = (es: CalendarEntry[], id: string) => es.find((e) => e.id === id)!;
@@ -129,11 +129,30 @@ describe("filters ⇄ URL params", () => {
     const p = new URLSearchParams("v=timeGridWeek");
     filtersToParams(DEFAULT_FILTERS, p);
     expect(p.toString()).toBe("v=timeGridWeek");
-    const f = { hiddenHats: ["a", "b"], hiddenTypes: ["goal" as const], showPrep: false, person: "mine" };
+    const f = { hiddenHats: ["a", "b"], hiddenTypes: ["goal" as const], showPrep: false, showDone: false, person: "mine" };
     filtersToParams(f, p);
     expect(filtersFromParams(p, ["event", "recurring", "deadline", "goal", "backlog"])).toEqual(f);
   });
   it("ignores unknown types", () => {
     expect(filtersFromParams(new URLSearchParams("hideTypes=bogus,event"), ["event"]).hiddenTypes).toEqual(["event"]);
+  });
+});
+
+describe("done state", () => {
+  const es = scenario(undefined, new Map([
+    ["meds||2026-11-01", ME],
+    ["renewal|quotes|2026-11-05", HER],
+  ]));
+  it("marks main and prep completions separately, with who did it", () => {
+    expect(byId(es, "o:meds:2026-11-01")).toMatchObject({ done: true, doneBy: ME, prepStepId: null });
+    expect(byId(es, "p:quotes:2026-11-05")).toMatchObject({ done: true, doneBy: HER, prepStepId: "quotes" });
+    expect(byId(es, "p:decide:2026-11-05")).toMatchObject({ done: false, doneBy: null });
+    expect(byId(es, "o:renewal:2026-11-05")).toMatchObject({ done: false });
+  });
+  it("showDone=false hides checked-off entries", () => {
+    const visible = es.filter((e) => matchesFilters(e, { ...DEFAULT_FILTERS, showDone: false }, ME)).map((e) => e.id);
+    expect(visible).not.toContain("o:meds:2026-11-01");
+    expect(visible).not.toContain("p:quotes:2026-11-05");
+    expect(visible).toContain("p:decide:2026-11-05");
   });
 });

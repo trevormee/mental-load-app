@@ -15,6 +15,7 @@ import type { OccurrenceChange } from "@/components/OccurrenceControls";
 import { resetOccurrence } from "@/app/(app)/items/occurrenceActions";
 import { OccurrenceDialog } from "./OccurrenceDialog";
 import {
+  DEFAULT_FILTERS,
   filtersToParams,
   matchesFilters,
   type CalendarEntry,
@@ -138,14 +139,14 @@ export default function CalendarView({
         const prep = e.kind === "prep";
         return {
           id: e.id,
-          title: e.moved ? `${e.title} (moved)` : e.title,
+          title: `${e.done ? "✓ " : ""}${e.title}${e.moved ? " (moved)" : ""}`,
           start: e.start,
           end: e.end ?? undefined,
           allDay: e.allDay,
           backgroundColor: prep ? "#ffffff" : color,
           borderColor: color,
           textColor: prep ? "#334155" : "#ffffff",
-          classNames: [prep ? "ml-prep" : "ml-occ", e.itemType === "deadline" ? "ml-deadline" : ""].filter(Boolean),
+          classNames: [prep ? "ml-prep" : "ml-occ", e.itemType === "deadline" ? "ml-deadline" : "", e.done ? "ml-done" : ""].filter(Boolean),
           extendedProps: { itemId: e.itemId },
         };
       });
@@ -153,7 +154,7 @@ export default function CalendarView({
 
   const toggle = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
   const others = members.filter((m) => m.id !== me);
-  const filtered = filters.hiddenHats.length + filters.hiddenTypes.length > 0 || !filters.showPrep || filters.person !== "all";
+  const filtered = filters.hiddenHats.length + filters.hiddenTypes.length > 0 || !filters.showPrep || !filters.showDone || filters.person !== "all";
 
   return (
     <div className="space-y-3">
@@ -181,6 +182,9 @@ export default function CalendarView({
           <button type="button" aria-pressed={filters.showPrep} className={chip(filters.showPrep)} onClick={() => setFilters((f) => ({ ...f, showPrep: !f.showPrep }))}>
             Prep steps
           </button>
+          <button type="button" aria-pressed={filters.showDone} className={chip(filters.showDone)} onClick={() => setFilters((f) => ({ ...f, showDone: !f.showDone }))}>
+            Done
+          </button>
         </div>
         <label className="inline-flex items-center gap-1.5 text-xs text-slate-600">
           Show
@@ -200,7 +204,7 @@ export default function CalendarView({
           </select>
         </label>
         {filtered && (
-          <button type="button" className="text-xs text-slate-600 underline" onClick={() => setFilters({ hiddenHats: [], hiddenTypes: [], showPrep: true, person: "all" })}>
+          <button type="button" className="text-xs text-slate-600 underline" onClick={() => setFilters(DEFAULT_FILTERS)}>
             Clear filters
           </button>
         )}
@@ -228,6 +232,8 @@ export default function CalendarView({
           entry={selected}
           hatName={hatById.get(selected.hatId)?.name ?? ""}
           hatColor={hatById.get(selected.hatId)?.color ?? "#64748b"}
+          doneByName={selected.doneBy ? (selected.doneBy === me ? "you" : (members.find((m) => m.id === selected.doneBy)?.display_name ?? null)) : null}
+          onDoneChanged={() => setReloadKey((k) => k + 1)}
           onClose={() => setSelectedId(null)}
           onChanged={onOccurrenceChanged}
         />

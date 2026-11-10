@@ -3,6 +3,7 @@ import { addDays } from "@/lib/dates/isoDate";
 import { toExpandable, toOverride, toPrepStep } from "@/lib/items/describe";
 import { DATED_TYPES, MAX_PREP_OFFSET_DAYS } from "@/lib/items/input";
 import { expandAll, type DateRange, type ItemType } from "@/lib/occurrences";
+import { completionKey } from "@/lib/done/doneLog";
 import { buildEntries, type CalendarEntry, type EntryItemInfo } from "./entries";
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
@@ -27,12 +28,22 @@ export async function loadCalendarEntries(
   if (items.length === 0) return { entries: [], brokenItemIds: [] };
 
   const ids = items.map((i) => i.id);
-  const [steps, overrides] = await Promise.all([
+  // Completions are keyed by the *original* occurrence date; a prep step's key can be up to
+  // MAX_PREP_OFFSET_DAYS after the range, and a moved occurrence's key can lie outside it.
+  const [steps, overrides, completions] = await Promise.all([
     supabase.from("prep_steps").select("*").in("item_id", ids),
     supabase.from("occurrence_overrides").select("*").in("item_id", ids),
+    supabase
+      .from("completions")
+      .select("item_id, prep_step_id, occurrence_date, completed_by")
+      .in("item_id", ids)
+      .gte("occurrence_date", addDays(range.start, -366))
+      .lte("occurrence_date", addDays(range.end, MAX_PREP_OFFSET_DAYS + 1)),
   ]);
   if (steps.error) throw steps.error;
   if (overrides.error) throw overrides.error;
+  if (completions.error) throw completions.error;
+  const done = new Map(completions.data.map((c) => [completionKey(c.item_id, c.prep_step_id, c.occurrence_date), c.completed_by]));
 
   const infos = new Map<string, EntryItemInfo>(
     items.map((i) => [
@@ -53,5 +64,5 @@ export async function loadCalendarEntries(
 
   const brokenItemIds: string[] = [];
   const { occurrences, prep } = expandAll(items.map(toExpandable), ovr, steps.data.map(toPrepStep), range, tz, (id) => brokenItemIds.push(id));
-  return { entries: buildEntries(occurrences, prep, infos), brokenItemIds };
+  return { entries: buildEntries(occurrences, prep, infos, done), brokenItemIds };
 }

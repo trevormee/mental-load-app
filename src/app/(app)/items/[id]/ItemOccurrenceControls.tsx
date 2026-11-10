@@ -2,7 +2,9 @@
 
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
+import { DoneToggle } from "@/components/DoneToggle";
 import { OccurrenceControls } from "@/components/OccurrenceControls";
+import type { CompletionTarget } from "../completionActions";
 import { resetOccurrence } from "../occurrenceActions";
 
 /** Skip/move controls on the item page; refreshes the server-rendered page after a change. */
@@ -29,4 +31,10 @@ export function UndoSkipButton({ itemId, occurrenceDate }: { itemId: string; occ
       {pending ? "Restoring…" : "Restore"}
     </button>
   );
+}
+
+/** Done toggle on the item page; refreshes the server-rendered page after a change. */
+export function ItemDoneToggle(props: { target: CompletionTarget; done: boolean; doneByName?: string | null; size?: "sm" | "md"; allowNote?: boolean }) {
+  const router = useRouter();
+  return <DoneToggle {...props} onChanged={() => router.refresh()} />;
 }

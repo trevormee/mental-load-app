@@ -6,6 +6,7 @@
  * viewer's browser timezone. All-day ends are exclusive (FullCalendar convention).
  */
 import { addDays, type ISODate } from "@/lib/dates/isoDate";
+import { completionKey } from "@/lib/done/doneLog";
 import type { ItemType, Occurrence, PrepOccurrence } from "@/lib/occurrences";
 
 export interface EntryItemInfo {
@@ -44,9 +45,17 @@ export interface CalendarEntry {
   moved: boolean;
   /** For prep entries: the date of the item it prepares for. */
   parentDate?: ISODate;
+  prepStepId: string | null;
+  /** Checked off? `doneBy` is the completer's user id. */
+  done: boolean;
+  doneBy: string | null;
 }
 
-export function occurrenceEntry(o: Occurrence, item: EntryItemInfo): CalendarEntry {
+/** completionKey → completed_by. */
+export type CompletionLookup = ReadonlyMap<string, string>;
+
+export function occurrenceEntry(o: Occurrence, item: EntryItemInfo, done: CompletionLookup = new Map()): CalendarEntry {
+  const doneBy = done.get(completionKey(item.id, null, o.occurrenceDate)) ?? null;
   const base = {
     id: `o:${item.id}:${o.occurrenceDate}`,
     kind: "occurrence" as const,
@@ -61,6 +70,9 @@ export function occurrenceEntry(o: Occurrence, item: EntryItemInfo): CalendarEnt
     assignedTo: item.assignedTo,
     visibility: item.visibility,
     moved: o.moved,
+    prepStepId: null,
+    done: doneBy !== null,
+    doneBy,
   };
   if (o.allDay) {
     return { ...base, start: o.date, end: addDays(o.endDate, 1), allDay: true };
@@ -81,7 +93,8 @@ function endDateOf(o: Occurrence): ISODate {
   return o.endTime! <= o.startTime! ? addDays(o.date, 1) : o.date;
 }
 
-export function prepEntry(p: PrepOccurrence, item: EntryItemInfo): CalendarEntry {
+export function prepEntry(p: PrepOccurrence, item: EntryItemInfo, done: CompletionLookup = new Map()): CalendarEntry {
+  const doneBy = done.get(completionKey(item.id, p.prepStepId, p.occurrenceDate)) ?? null;
   return {
     id: `p:${p.prepStepId}:${p.occurrenceDate}`,
     kind: "prep",
@@ -100,6 +113,9 @@ export function prepEntry(p: PrepOccurrence, item: EntryItemInfo): CalendarEntry
     visibility: item.visibility,
     moved: false,
     parentDate: p.parentDate,
+    prepStepId: p.prepStepId,
+    done: doneBy !== null,
+    doneBy,
   };
 }
 
@@ -107,15 +123,16 @@ export function buildEntries(
   occurrences: readonly Occurrence[],
   prep: readonly PrepOccurrence[],
   items: ReadonlyMap<string, EntryItemInfo>,
+  done: CompletionLookup = new Map(),
 ): CalendarEntry[] {
   const out: CalendarEntry[] = [];
   for (const o of occurrences) {
     const item = items.get(o.itemId);
-    if (item) out.push(occurrenceEntry(o, item));
+    if (item) out.push(occurrenceEntry(o, item, done));
   }
   for (const p of prep) {
     const item = items.get(p.itemId);
-    if (item) out.push(prepEntry(p, item));
+    if (item) out.push(prepEntry(p, item, done));
   }
   return out;
 }
@@ -132,10 +149,12 @@ export interface CalendarFilters {
   hiddenTypes: ItemType[];
   /** Whether to show prep steps. */
   showPrep: boolean;
+  /** Whether to show checked-off entries. */
+  showDone: boolean;
   person: PersonFilter;
 }
 
-export const DEFAULT_FILTERS: CalendarFilters = { hiddenHats: [], hiddenTypes: [], showPrep: true, person: "all" };
+export const DEFAULT_FILTERS: CalendarFilters = { hiddenHats: [], hiddenTypes: [], showPrep: true, showDone: true, person: "all" };
 
 /**
  * Person filter semantics:
@@ -147,6 +166,7 @@ export function matchesFilters(e: CalendarEntry, f: CalendarFilters, me: string)
   if (f.hiddenHats.includes(e.hatId)) return false;
   if (f.hiddenTypes.includes(e.itemType)) return false;
   if (!f.showPrep && e.kind === "prep") return false;
+  if (!f.showDone && e.done) return false;
   switch (f.person) {
     case "all":
       return true;
@@ -169,6 +189,7 @@ export function filtersToParams(f: CalendarFilters, params: URLSearchParams): vo
   set("hideHats", f.hiddenHats.length ? f.hiddenHats.join(",") : null);
   set("hideTypes", f.hiddenTypes.length ? f.hiddenTypes.join(",") : null);
   set("prep", f.showPrep ? null : "0");
+  set("done", f.showDone ? null : "0");
   set("who", f.person === "all" ? null : f.person);
 }
 
@@ -178,6 +199,7 @@ export function filtersFromParams(p: { get(k: string): string | null }, validTyp
     hiddenHats: list("hideHats"),
     hiddenTypes: list("hideTypes").filter((t): t is ItemType => validTypes.includes(t as ItemType)),
     showPrep: p.get("prep") !== "0",
+    showDone: p.get("done") !== "0",
     person: p.get("who") || "all",
   };
 }

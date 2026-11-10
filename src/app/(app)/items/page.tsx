@@ -50,6 +50,20 @@ export default async function ItemsPage({ searchParams }: { searchParams: Promis
   if (error) throw error;
 
   const hatById = new Map(hats.map((h) => [h.id, h]));
+
+  // Backlog items are checked off once (no date); done ones get a ✓ and sink to the bottom.
+  const backlogIds = rows.filter((r) => r.type === "backlog").map((r) => r.id);
+  const backlogDone = new Set<string>();
+  if (backlogIds.length) {
+    const { data: doneRows, error: doneErr } = await supabase
+      .from("completions")
+      .select("item_id")
+      .in("item_id", backlogIds)
+      .is("occurrence_date", null)
+      .is("prep_step_id", null);
+    if (doneErr) throw doneErr;
+    for (const d of doneRows) backlogDone.add(d.item_id);
+  }
   const nameById = new Map(members.map((m) => [m.id, m.display_name]));
 
   type Row = { row: ItemRow; next: string | null | "error" };
@@ -60,7 +74,12 @@ export default async function ItemsPage({ searchParams }: { searchParams: Promis
   const past = withNext.filter((r) => DATED_TYPES.includes(r.row.type as ItemType) && r.next === null);
   const backlog = withNext
     .filter((r) => r.row.type === "backlog")
-    .sort((a, b) => (a.row.priority ?? 1e9) - (b.row.priority ?? 1e9) || a.row.created_at.localeCompare(b.row.created_at));
+    .sort(
+      (a, b) =>
+        Number(backlogDone.has(a.row.id)) - Number(backlogDone.has(b.row.id)) ||
+        (a.row.priority ?? 1e9) - (b.row.priority ?? 1e9) ||
+        a.row.created_at.localeCompare(b.row.created_at),
+    );
   const goals = withNext.filter((r) => r.row.type === "goal");
 
   const sections: [string, Row[]][] = [
@@ -133,7 +152,10 @@ export default async function ItemsPage({ searchParams }: { searchParams: Promis
                       {hat && <HatDot color={hat.color} className="mt-1.5" />}
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-baseline gap-x-2">
-                          <span className="font-medium break-words">{row.title}</span>
+                          <span className={`font-medium break-words ${backlogDone.has(row.id) ? "text-slate-500 line-through" : ""}`}>
+                            {backlogDone.has(row.id) && "✓ "}
+                            {row.title}
+                          </span>
                           <span className="text-xs text-slate-500">{ITEM_TYPE_LABELS[row.type as ItemType]}</span>
                           {row.visibility === "shared" && <span className="text-xs text-slate-500">· Shared</span>}
                           {row.owner_id !== userId && <span className="text-xs text-slate-500">· {nameById.get(row.owner_id)}</span>}

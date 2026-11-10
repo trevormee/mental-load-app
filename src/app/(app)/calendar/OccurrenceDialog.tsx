@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef } from "react";
+import { DoneToggle } from "@/components/DoneToggle";
 import { HatDot } from "@/components/HatChip";
 import { OccurrenceControls, type OccurrenceChange } from "@/components/OccurrenceControls";
 import type { CalendarEntry } from "@/lib/calendar/entries";
@@ -26,14 +27,18 @@ export function OccurrenceDialog({
   entry,
   hatName,
   hatColor,
+  doneByName,
   onClose,
   onChanged,
+  onDoneChanged,
 }: {
   entry: CalendarEntry;
   hatName: string;
   hatColor: string;
+  doneByName: string | null;
   onClose: () => void;
   onChanged: (change: OccurrenceChange) => void;
+  onDoneChanged: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -79,7 +84,16 @@ export function OccurrenceDialog({
           </button>
         </div>
 
-        {!prep && entry.repeats && (
+        <DoneToggle
+          key={`${entry.id}:${entry.done}`}
+          target={{ itemId: entry.itemId, occurrenceDate: entry.occurrenceDate, prepStepId: entry.prepStepId }}
+          done={entry.done}
+          doneByName={doneByName}
+          allowNote
+          onChanged={onDoneChanged}
+        />
+
+        {!prep && entry.repeats && !entry.done && (
           <OccurrenceControls
             key={entry.id}
             itemId={entry.itemId}

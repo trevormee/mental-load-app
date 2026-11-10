@@ -11,7 +11,8 @@ import { ITEM_TYPE_LABELS, MAX_PREP_OFFSET_DAYS } from "@/lib/items/input";
 import { loadHousehold, loadItem } from "@/lib/items/queries";
 import { expandItem, expandPrepSteps, type ItemType } from "@/lib/occurrences";
 import { ArchiveButton, DeleteButton } from "./ItemActions";
-import { ItemOccurrenceControls, UndoSkipButton } from "./ItemOccurrenceControls";
+import { completionKey } from "@/lib/done/doneLog";
+import { ItemDoneToggle, ItemOccurrenceControls, UndoSkipButton } from "./ItemOccurrenceControls";
 
 export const metadata: Metadata = { title: "Item · Mental Load" };
 
@@ -22,7 +23,7 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
   const { userId, supabase } = await requireUserId();
   const [loaded, { hats, members }] = await Promise.all([loadItem(supabase, id), loadHousehold(supabase)]);
   if (!loaded) notFound();
-  const { item, prepSteps, overrides } = loaded;
+  const { item, prepSteps, overrides, completions } = loaded;
 
   const hat = hats.find((h) => h.id === item.hat_id);
   const owner = members.find((m) => m.id === item.owner_id);
@@ -30,6 +31,12 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
   const isOwner = item.owner_id === userId;
   const archived = item.status === "archived";
   const today = todayInTz(HOUSEHOLD_TZ);
+  const doneBy = new Map(completions.map((c) => [completionKey(item.id, c.prep_step_id, c.occurrence_date), c.completed_by]));
+  const nameOf = (uid: string | undefined) => (uid === undefined ? null : uid === userId ? "you" : (members.find((m) => m.id === uid)?.display_name ?? null));
+  const doneInfo = (prepStepId: string | null, occurrenceDate: string | null) => {
+    const by = doneBy.get(completionKey(item.id, prepStepId, occurrenceDate));
+    return { done: by !== undefined, doneByName: nameOf(by) };
+  };
 
   // Upcoming occurrences (computed, never stored) with each one's prep-step dates.
   const exp = toExpandable({ ...item, status: "active" });
@@ -37,7 +44,9 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
   const ovr = overrides.map(toOverride);
   const repeats = item.rrule !== null;
   const skipped = overrides.filter((o) => o.action === "skip" && o.occurrence_date >= today);
-  let upcoming: { date: string; endDate: string; occurrenceDate: string; startTime: string | null; moved: boolean; prep: { title: string; date: string; offsetDays: number }[] }[] = [];
+  type Row = { date: string; endDate: string; occurrenceDate: string; startTime: string | null; moved: boolean; prep: { prepStepId: string; title: string; date: string; offsetDays: number }[] };
+  let upcoming: Row[] = [];
+  let recent: Row[] = [];
   let scheduleError = false;
   try {
     const occ = expandItem(exp, ovr, { start: today, end: addDays(today, 3 * 366) }, HOUSEHOLD_TZ).slice(0, 5);
@@ -45,8 +54,14 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
     const prep = last ? expandPrepSteps(exp, steps, ovr, { start: addDays(today, -MAX_PREP_OFFSET_DAYS), end: last.date }, HOUSEHOLD_TZ) : [];
     upcoming = occ.map((o) => ({
       ...o,
-      prep: prep.filter((p) => p.occurrenceDate === o.occurrenceDate).map((p) => ({ title: p.title, date: p.date, offsetDays: p.offsetDays })),
+      prep: prep
+        .filter((p) => p.occurrenceDate === o.occurrenceDate)
+        .map((p) => ({ prepStepId: p.prepStepId, title: p.title, date: p.date, offsetDays: p.offsetDays })),
     }));
+    // The last 30 days, newest first, so missed dates can still be checked off.
+    recent = expandItem(exp, ovr, { start: addDays(today, -30), end: addDays(today, -1) }, HOUSEHOLD_TZ)
+      .reverse()
+      .map((o) => ({ ...o, prep: [] }));
   } catch {
     scheduleError = true;
   }
@@ -93,6 +108,13 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
         {isOwner && <DeleteButton id={item.id} />}
       </div>
 
+      {type === "backlog" && (
+        <section className="rounded-lg border border-slate-200 bg-white p-4">
+          <h2 className="mb-2 text-sm font-medium text-slate-700">Status</h2>
+          <ItemDoneToggle target={{ itemId: item.id, occurrenceDate: null, prepStepId: null }} allowNote {...doneInfo(null, null)} />
+        </section>
+      )}
+
       {item.notes && (
         <section className="rounded-lg border border-slate-200 bg-white p-4">
           <h2 className="text-sm font-medium text-slate-700">Notes</h2>
@@ -127,17 +149,23 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
                   {o.startTime && <span className="text-slate-500"> · {formatWallTime(o.startTime)}</span>}
                   {o.moved && <span className="text-amber-800"> · moved from {formatISODate(o.occurrenceDate, "MMM d")}</span>}
                 </div>
-                {repeats && !archived && (
+                <div className="mt-1.5">
+                  <ItemDoneToggle target={{ itemId: item.id, occurrenceDate: o.occurrenceDate, prepStepId: null }} size="sm" {...doneInfo(null, o.occurrenceDate)} />
+                </div>
+                {repeats && !archived && !doneInfo(null, o.occurrenceDate).done && (
                   <div className="mt-1.5">
                     <ItemOccurrenceControls itemId={item.id} occurrenceDate={o.occurrenceDate} date={o.date} time={o.startTime} moved={o.moved} />
                   </div>
                 )}
                 {o.prep.length > 0 && (
-                  <ul className="mt-1 space-y-0.5 pl-4 text-xs text-slate-600">
+                  <ul className="mt-2 space-y-1.5 border-l-2 border-dashed border-slate-200 pl-3 text-xs text-slate-600">
                     {o.prep.map((p) => (
-                      <li key={p.title + p.date}>
-                        Prep: {p.title} · {formatISODate(p.date, "EEE, MMM d")}
-                        {p.date < today && <span className="text-amber-700"> (past)</span>}
+                      <li key={p.prepStepId} className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <span>
+                          Prep: {p.title} · {formatISODate(p.date, "EEE, MMM d")}
+                          {p.date < today && !doneInfo(p.prepStepId, o.occurrenceDate).done && <span className="text-amber-700"> (overdue)</span>}
+                        </span>
+                        <ItemDoneToggle target={{ itemId: item.id, occurrenceDate: o.occurrenceDate, prepStepId: p.prepStepId }} size="sm" {...doneInfo(p.prepStepId, o.occurrenceDate)} />
                       </li>
                     ))}
                   </ul>
@@ -145,6 +173,22 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
               </li>
             ))}
           </ul>
+          {recent.length > 0 && (
+            <div className="mt-3 border-t border-slate-100 pt-3">
+              <h3 className="text-xs font-medium tracking-wide text-slate-500 uppercase">Last 30 days</h3>
+              <ul className="mt-1 space-y-1.5 text-sm">
+                {recent.map((o) => (
+                  <li key={o.occurrenceDate} className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <span className={doneInfo(null, o.occurrenceDate).done ? "text-slate-500" : "text-amber-800"}>
+                      {formatISODate(o.date, "EEE, MMM d")}
+                      {o.startTime && ` · ${formatWallTime(o.startTime)}`}
+                    </span>
+                    <ItemDoneToggle target={{ itemId: item.id, occurrenceDate: o.occurrenceDate, prepStepId: null }} size="sm" {...doneInfo(null, o.occurrenceDate)} />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           {skipped.length > 0 && (
             <div className="mt-3 border-t border-slate-100 pt-3">
               <h3 className="text-xs font-medium tracking-wide text-slate-500 uppercase">Skipped dates</h3>
