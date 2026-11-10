@@ -7,6 +7,7 @@ import { z } from "zod";
 import { isISODate, isWallTime, normalizeTime, type ISODate, type WallTime } from "@/lib/dates/isoDate";
 import { isValidRrule } from "@/lib/occurrences";
 import type { ItemType } from "@/lib/occurrences";
+import { GOAL_DIRECTIONS, GOAL_PERIODS, type GoalDirection, type GoalPeriod } from "@/lib/goals/goals";
 
 export const ITEM_TYPES = ["event", "recurring", "deadline", "goal", "backlog"] as const satisfies readonly ItemType[];
 export const DATED_TYPES: readonly ItemType[] = ["event", "recurring", "deadline"];
@@ -32,6 +33,17 @@ const prepStepSchema = z.object({
   offsetDays: z.number().int().min(1, "At least 1 day before").max(MAX_PREP_OFFSET_DAYS, "At most 2 years before"),
 });
 
+const num = (msg: string) => z.number({ error: msg }).refine(Number.isFinite, msg);
+
+const goalSchema = z.object({
+  targetValue: num("Enter a target number").refine((n) => n > 0, "Target must be more than 0"),
+  unit: z.string().trim().min(1, "Enter a unit, e.g. lbs or $").max(20, "Keep the unit short"),
+  direction: z.enum(GOAL_DIRECTIONS),
+  period: z.enum(GOAL_PERIODS),
+  baselineValue: num("Enter a number").nullish(),
+  year: z.number().int().min(2000, "Enter a 4-digit year").max(2100, "Enter a 4-digit year").nullish(),
+});
+
 const rawSchema = z.object({
   type: z.enum(ITEM_TYPES),
   title: z.string().trim().min(1, "Title is required").max(200, "Keep the title under 200 characters"),
@@ -47,7 +59,17 @@ const rawSchema = z.object({
   rruleUntil: nullableString,
   priority: z.number().int().min(0).max(1000).nullish(),
   prepSteps: z.array(prepStepSchema).max(20, "At most 20 prep steps").default([]),
+  goal: goalSchema.nullish(),
 });
+
+export interface GoalInput {
+  targetValue: number;
+  unit: string;
+  direction: GoalDirection;
+  period: GoalPeriod;
+  baselineValue: number | null;
+  year: number | null;
+}
 
 export type PrepStepInput = z.infer<typeof prepStepSchema>;
 
@@ -66,6 +88,8 @@ export interface ItemInput {
   rruleUntil: ISODate | null;
   priority: number | null;
   prepSteps: PrepStepInput[];
+  /** Goal details; only for type "goal". */
+  goal: GoalInput | null;
 }
 
 export type FieldErrors = Partial<Record<keyof ItemInput | "form", string>>;
@@ -101,7 +125,12 @@ export function parseItemInput(raw: unknown): ParseResult {
     rruleUntil: null,
     priority: r.type === "backlog" ? (r.priority ?? null) : null,
     prepSteps: dated ? r.prepSteps : [],
+    goal:
+      r.type === "goal" && r.goal
+        ? { ...r.goal, baselineValue: r.goal.baselineValue ?? null, year: r.goal.year ?? null }
+        : null,
   };
+  if (r.type === "goal" && !r.goal) errors.goal = "Set a target for this goal";
   v.rruleUntil = v.rrule ? r.rruleUntil : null;
   if (v.startTime === null) v.endTime = null;
   if (v.endDate !== null && v.endDate === v.startDate) v.endDate = null;
@@ -138,6 +167,19 @@ export function parseItemInput(raw: unknown): ParseResult {
 }
 
 /** Columns for `items` insert/update (snake_case). Owner/household come from DB defaults. */
+/** Columns for the `goals` row of a goal item. */
+export function toGoalRow(itemId: string, g: GoalInput) {
+  return {
+    item_id: itemId,
+    target_value: g.targetValue,
+    unit: g.unit,
+    direction: g.direction,
+    period: g.period,
+    baseline_value: g.baselineValue,
+    year: g.year,
+  };
+}
+
 export function toItemRow(v: ItemInput) {
   return {
     type: v.type,

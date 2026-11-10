@@ -8,6 +8,7 @@ import type { HatRow, MemberRow } from "@/lib/items/queries";
 import { describeOffset } from "@/lib/items/describe";
 import { expandItem, expandPrepSteps, type ItemType } from "@/lib/occurrences";
 import { defaultRecurrence, toRrule } from "@/lib/recurrence/presets";
+import { describeGoal, type GoalDirection, type GoalPeriod } from "@/lib/goals/goals";
 import { saveItem, type SaveItemState } from "./actions";
 import { newKey, type EditorValues, type PrepStepDraft } from "./editorState";
 import { RecurrencePicker } from "./RecurrencePicker";
@@ -17,7 +18,7 @@ const TYPE_HELP: Record<ItemType, string> = {
   event: "Happens on a date (or a few days, like a trip).",
   recurring: "Repeats on a schedule, like monthly meds.",
   deadline: "Something due by a date. Can repeat yearly.",
-  goal: "Something you're working toward. Details come with goals.",
+  goal: "Something you're working toward, with a regular check-in.",
   backlog: "Someday tasks with no date yet.",
 };
 
@@ -44,8 +45,26 @@ function toPayload(v: EditorValues) {
     rruleUntil: v.rruleUntil || null,
     priority: v.priority === "" ? null : Number(v.priority),
     prepSteps: v.prepSteps.map((s) => ({ ...(s.id ? { id: s.id } : {}), title: s.title, offsetDays: stepOffsetDays(s) })),
+    goal:
+      v.type === "goal"
+        ? {
+            targetValue: v.goalTarget === "" ? Number.NaN : Number(v.goalTarget),
+            unit: v.goalUnit,
+            direction: v.goalDirection,
+            period: v.goalPeriod,
+            baselineValue: v.goalBaseline === "" ? null : Number(v.goalBaseline),
+            year: v.goalYear === "" ? null : Number(v.goalYear),
+          }
+        : null,
   };
 }
+
+const DIRECTION_LABELS: Record<GoalDirection, string> = {
+  decrease: "Go down (e.g. lose weight)",
+  increase: "Go up (e.g. save money)",
+  maintain: "Stay steady (within ± target)",
+};
+const PERIOD_LABELS: Record<GoalPeriod, string> = { weekly: "Weekly", monthly: "Monthly", quarterly: "Quarterly", yearly: "Yearly" };
 
 export function ItemEditor({
   initial,
@@ -270,6 +289,64 @@ export function ItemEditor({
             </div>
           )}
           {preview && preview.occ.length === 0 && <p className="text-sm text-amber-800">No upcoming dates. This is entirely in the past.</p>}
+        </section>
+      )}
+
+      {v.type === "goal" && (
+        <section className="space-y-4 rounded-lg border border-slate-200 bg-slate-50 p-4">
+          <p className="text-sm text-slate-600">
+            Each check-in records a reading (your weight, your savings balance…). Progress is the change between readings.
+          </p>
+          {errors.goal && <p role="alert" className="text-sm text-red-700">{errors.goal}</p>}
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Direction" htmlFor="goalDirection">
+              <select id="goalDirection" className={inputCls} value={v.goalDirection} onChange={(e) => set("goalDirection", e.target.value as GoalDirection)}>
+                {(Object.keys(DIRECTION_LABELS) as GoalDirection[]).map((d) => (
+                  <option key={d} value={d}>{DIRECTION_LABELS[d]}</option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Check in" htmlFor="goalPeriod">
+              <select id="goalPeriod" className={inputCls} value={v.goalPeriod} onChange={(e) => set("goalPeriod", e.target.value as GoalPeriod)}>
+                {(Object.keys(PERIOD_LABELS) as GoalPeriod[]).map((p) => (
+                  <option key={p} value={p}>{PERIOD_LABELS[p]}</option>
+                ))}
+              </select>
+            </Field>
+            <Field
+              label={v.goalDirection === "maintain" ? "Allowed range (±)" : `Target change per ${v.goalPeriod.replace("ly", "")}`}
+              htmlFor="goalTarget"
+            >
+              <input id="goalTarget" type="number" step="any" min="0" inputMode="decimal" className={inputCls} value={v.goalTarget} onChange={(e) => set("goalTarget", e.target.value)} required />
+            </Field>
+            <Field label="Unit" htmlFor="goalUnit" hint="e.g. lbs, $, miles, books">
+              <input id="goalUnit" list="goal-units" className={inputCls} value={v.goalUnit} maxLength={20} onChange={(e) => set("goalUnit", e.target.value)} required />
+              <datalist id="goal-units">
+                {["lbs", "$", "miles", "km", "hours", "books", "%"].map((u) => <option key={u} value={u} />)}
+              </datalist>
+            </Field>
+            <Field
+              label={v.goalDirection === "maintain" ? "Value to stay near" : "Starting reading"}
+              htmlFor="goalBaseline"
+              hint={v.goalDirection === "maintain" ? "Optional. Defaults to your first check-in." : "Optional. Otherwise your first check-in is the start."}
+            >
+              <input id="goalBaseline" type="number" step="any" inputMode="decimal" className={inputCls} value={v.goalBaseline} onChange={(e) => set("goalBaseline", e.target.value)} />
+            </Field>
+            <Field label="Goal year" htmlFor="goalYear" hint="Optional, for the yearly review.">
+              <input id="goalYear" type="number" min={2000} max={2100} className={inputCls} value={v.goalYear} onChange={(e) => set("goalYear", e.target.value)} />
+            </Field>
+          </div>
+          {Number(v.goalTarget) > 0 && v.goalUnit.trim() && (
+            <p className="text-sm font-medium text-slate-700">
+              {describeGoal({
+                targetValue: Number(v.goalTarget),
+                unit: v.goalUnit.trim(),
+                direction: v.goalDirection,
+                period: v.goalPeriod,
+                baselineValue: v.goalBaseline === "" ? null : Number(v.goalBaseline),
+              })}
+            </p>
+          )}
         </section>
       )}
 

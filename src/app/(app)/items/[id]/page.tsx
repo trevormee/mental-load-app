@@ -12,6 +12,7 @@ import { loadHousehold, loadItem } from "@/lib/items/queries";
 import { expandItem, expandPrepSteps, type ItemType } from "@/lib/occurrences";
 import { ArchiveButton, DeleteButton } from "./ItemActions";
 import { completionKey } from "@/lib/done/doneLog";
+import { GoalCard } from "../../goals/GoalCard";
 import { ItemDoneToggle, ItemOccurrenceControls, UndoSkipButton } from "./ItemOccurrenceControls";
 
 export const metadata: Metadata = { title: "Item · Mental Load" };
@@ -23,7 +24,7 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
   const { userId, supabase } = await requireUserId();
   const [loaded, { hats, members }] = await Promise.all([loadItem(supabase, id), loadHousehold(supabase)]);
   if (!loaded) notFound();
-  const { item, prepSteps, overrides, completions } = loaded;
+  const { item, prepSteps, overrides, completions, goal, checkins } = loaded;
 
   const hat = hats.find((h) => h.id === item.hat_id);
   const owner = members.find((m) => m.id === item.owner_id);
@@ -94,7 +95,20 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
         <Link href={`/items/${item.id}/edit`} className={linkBtn}>
           Edit
         </Link>
-        {type === "backlog" && (
+        {type === "goal" && goal && (
+        <GoalCard item={item} goalRow={goal} checkins={checkins} today={today} showTitle={false} />
+      )}
+      {type === "goal" && !goal && (
+        <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+          This goal has no target yet.{" "}
+          <Link href={`/items/${item.id}/edit`} className="underline">
+            Set one
+          </Link>
+          .
+        </p>
+      )}
+
+      {type === "backlog" && (
           <>
             <Link href={`/items/${item.id}/edit?schedule=event`} className={linkBtn}>
               Schedule as event
@@ -107,6 +121,19 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
         <ArchiveButton id={item.id} archived={archived} />
         {isOwner && <DeleteButton id={item.id} />}
       </div>
+
+      {type === "goal" && goal && (
+        <GoalCard item={item} goalRow={goal} checkins={checkins} today={today} showTitle={false} />
+      )}
+      {type === "goal" && !goal && (
+        <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+          This goal has no target yet.{" "}
+          <Link href={`/items/${item.id}/edit`} className="underline">
+            Set one
+          </Link>
+          .
+        </p>
+      )}
 
       {type === "backlog" && (
         <section className="rounded-lg border border-slate-200 bg-white p-4">

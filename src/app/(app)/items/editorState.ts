@@ -2,6 +2,10 @@ import type { ItemType } from "@/lib/occurrences";
 import { fromRrule, type Recurrence } from "@/lib/recurrence/presets";
 import type { ItemRow, PrepStepRow } from "@/lib/items/describe";
 import type { HatRow } from "@/lib/items/queries";
+import type { Database } from "@/lib/db/database.types";
+import type { GoalDirection, GoalPeriod } from "@/lib/goals/goals";
+
+type GoalRow = Database["public"]["Tables"]["goals"]["Row"];
 
 export interface PrepStepDraft {
   key: string;
@@ -31,6 +35,12 @@ export interface EditorValues {
   rruleUntil: string;
   priority: string;
   prepSteps: PrepStepDraft[];
+  goalTarget: string;
+  goalUnit: string;
+  goalDirection: GoalDirection;
+  goalPeriod: GoalPeriod;
+  goalBaseline: string;
+  goalYear: string;
 }
 
 let keySeq = 0;
@@ -62,10 +72,16 @@ export function blankValues(opts: { type: ItemType; date: string | null; hats: H
     rruleUntil: "",
     priority: "",
     prepSteps: [],
+    goalTarget: "",
+    goalUnit: "",
+    goalDirection: "decrease",
+    goalPeriod: "monthly",
+    goalBaseline: "",
+    goalYear: "",
   };
 }
 
-export function valuesFromRow(item: ItemRow, steps: PrepStepRow[]): EditorValues {
+export function valuesFromRow(item: ItemRow, steps: PrepStepRow[], goal: GoalRow | null = null): EditorValues {
   return {
     id: item.id,
     type: item.type as ItemType,
@@ -85,5 +101,11 @@ export function valuesFromRow(item: ItemRow, steps: PrepStepRow[]): EditorValues
     rruleUntil: item.rrule_until ?? "",
     priority: item.priority?.toString() ?? "",
     prepSteps: steps.map((s) => draftFromOffset(s.id, s.title, s.offset_days)),
+    goalTarget: goal ? String(goal.target_value) : "",
+    goalUnit: goal?.unit ?? "",
+    goalDirection: (goal?.direction as GoalDirection) ?? "decrease",
+    goalPeriod: (goal?.period as GoalPeriod) ?? "monthly",
+    goalBaseline: goal?.baseline_value != null ? String(goal.baseline_value) : "",
+    goalYear: goal?.year != null ? String(goal.year) : "",
   };
 }

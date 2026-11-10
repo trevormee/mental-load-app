@@ -23,7 +23,7 @@ export default async function EditItemPage({
   if (!loaded) notFound();
 
   const today = todayInTz(HOUSEHOLD_TZ);
-  const initial = valuesFromRow(loaded.item, loaded.prepSteps);
+  const initial = valuesFromRow(loaded.item, loaded.prepSteps, loaded.goal);
   // "Schedule" a backlog item: turn it into a dated event or deadline.
   const scheduling = initial.type === "backlog" && (schedule === "event" || schedule === "deadline");
   if (scheduling) {

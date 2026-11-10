@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { PostgrestError } from "@supabase/supabase-js";
 import { requireUserId } from "@/lib/auth/session";
-import { parseItemInput, toItemRow, type FieldErrors, type PrepStepInput } from "@/lib/items/input";
+import { parseItemInput, toGoalRow, toItemRow, type FieldErrors, type ItemInput, type PrepStepInput } from "@/lib/items/input";
 
 export type SaveItemState = { status: "idle" } | { status: "error"; errors: FieldErrors };
 
@@ -51,6 +51,16 @@ async function syncPrepSteps(supabase: Supabase, itemId: string, steps: PrepStep
   return null;
 }
 
+/** Goal items get a `goals` row; changing an item away from "goal" removes it (and its check-ins). */
+async function syncGoal(supabase: Supabase, itemId: string, input: ItemInput): Promise<PostgrestError | null> {
+  if (input.goal) {
+    const { error } = await supabase.from("goals").upsert(toGoalRow(itemId, input.goal), { onConflict: "item_id" });
+    return error;
+  }
+  const { error } = await supabase.from("goals").delete().eq("item_id", itemId);
+  return error;
+}
+
 export async function saveItem(_prev: SaveItemState, formData: FormData): Promise<SaveItemState> {
   const { userId, supabase } = await requireUserId();
   const id = String(formData.get("id") ?? "") || null;
@@ -76,15 +86,15 @@ export async function saveItem(_prev: SaveItemState, formData: FormData): Promis
     const { error } = await supabase.from("items").update(update).eq("id", id);
     if (error) return { status: "error", errors: { form: dbErrorMessage(error) } };
     itemId = id;
-    const stepsError = await syncPrepSteps(supabase, itemId, input.prepSteps);
+    const stepsError = (await syncPrepSteps(supabase, itemId, input.prepSteps)) ?? (await syncGoal(supabase, itemId, input));
     if (stepsError) {
-      return { status: "error", errors: { form: `Item saved, but prep steps weren't: ${dbErrorMessage(stepsError)}` } };
+      return { status: "error", errors: { form: `Item saved, but some details weren't: ${dbErrorMessage(stepsError)}` } };
     }
   } else {
     const inserted = await supabase.from("items").insert({ ...row, source: "manual" }).select("id").single();
     if (inserted.error) return { status: "error", errors: { form: dbErrorMessage(inserted.error) } };
     itemId = inserted.data.id;
-    const stepsError = await syncPrepSteps(supabase, itemId, input.prepSteps);
+    const stepsError = (await syncPrepSteps(supabase, itemId, input.prepSteps)) ?? (await syncGoal(supabase, itemId, input));
     if (stepsError) {
       // Roll back so a retry doesn't create a duplicate item.
       await supabase.from("items").delete().eq("id", itemId);

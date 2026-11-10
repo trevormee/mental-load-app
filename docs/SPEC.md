@@ -308,6 +308,22 @@ ai_usage        (id, user_id, feature text, model text, input_tokens int, output
 - Monthly check-in prompt (appears in the monthly newsletter and on the dashboard).
 - Simple progress chart: values per period vs target line.
 
+**Decision (Nov 2026): check-ins record a reading.** Each check-in is the measurement for
+that period (weight, savings balance…), not the amount achieved. Progress is computed
+(`src/lib/goals/goals.ts`, tested):
+- `decrease`/`increase`: a period is on target if the reading moved by ≥ `target_value` ×
+  periods since the previous reading (a missed month doubles the expected change).
+- `maintain`: on target if the reading is within ± `target_value` of the baseline.
+- `baseline_value` is optional; without it, the first reading is the starting point and isn't
+  evaluated. `year` is optional (for the yearly review).
+- Periods: weekly (weeks start Sunday), monthly, quarterly, yearly. A check-in's
+  `period_start` must be a period start and not in the future; one per period (update
+  replaces). Changing a goal item to another type deletes its goal row and check-ins.
+- UI: goal fields in the item editor; Goals page and goal item page show start/latest/change/
+  on-target, a check-in form (current or recent periods), an inline-SVG chart (dashed target
+  path, or a band for maintain), and history with delete. The calendar shows a banner when a
+  goal's current period has no check-in.
+
 ### F5. Fast capture
 
 - One text box available everywhere (header on desktop, floating button on mobile).

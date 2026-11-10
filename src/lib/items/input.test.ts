@@ -30,7 +30,7 @@ describe("parseItemInput: normalization", () => {
   it("backlog/goal: drops dates, times, rrule and prep steps; backlog keeps priority", () => {
     const b = ok({ type: "backlog", startDate: "2026-11-12", rrule: "FREQ=WEEKLY", priority: 2, prepSteps: [{ title: "x", offsetDays: 1 }] });
     expect(b).toMatchObject({ startDate: null, rrule: null, priority: 2, prepSteps: [] });
-    const g = ok({ type: "goal", priority: 2 });
+    const g = ok({ type: "goal", priority: 2, startDate: "2026-11-12", goal: { targetValue: 1, unit: "x", direction: "increase", period: "monthly" } });
     expect(g).toMatchObject({ startDate: null, priority: null });
   });
 
@@ -98,5 +98,22 @@ describe("describeWhen / describeOffset", () => {
     expect(describeOffset(7)).toBe("1 week before");
     expect(describeOffset(10)).toBe("10 days before");
     expect(describeOffset(1)).toBe("1 day before");
+  });
+});
+
+describe("goal input", () => {
+  const goal = { targetValue: 4, unit: "lbs", direction: "decrease", period: "monthly", baselineValue: 190, year: 2027 };
+  it("keeps goal details for goal items only", () => {
+    expect(ok({ type: "goal", goal }).goal).toEqual(goal);
+    expect(ok({ type: "backlog", goal }).goal).toBeNull();
+  });
+  it("baseline and year are optional", () => {
+    expect(ok({ type: "goal", goal: { ...goal, baselineValue: null, year: undefined } }).goal).toMatchObject({ baselineValue: null, year: null });
+  });
+  it("requires a positive target and a unit", () => {
+    expect(errs({ type: "goal" }).goal).toBe("Set a target for this goal");
+    expect(errs({ type: "goal", goal: { ...goal, targetValue: 0 } }).goal).toBe("Target must be more than 0");
+    expect(errs({ type: "goal", goal: { ...goal, targetValue: Number.NaN } }).goal).toBe("Enter a target number");
+    expect(errs({ type: "goal", goal: { ...goal, unit: " " } }).goal).toBe("Enter a unit, e.g. lbs or $");
   });
 });
