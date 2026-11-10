@@ -53,6 +53,9 @@ One Vercel cron (Hobby = once per day, UTC): `0 11 * * *` → `/api/cron/daily`,
 `CRON_SECRET`. The job decides which editions to build based on the local date and is
 idempotent.
 
+## Status
+Phase 1 complete (2026-11-10). Next: hosted Supabase + Vercel deploy, then Phase 2.
+
 ## Commands
 Node 24 (`.nvmrc`, installed via nvm). Non-interactive shells must load nvm first:
 `export NVM_DIR="$HOME/.nvm"; . "$NVM_DIR/nvm.sh"` (otherwise `/usr/bin/node` v20 is used).
@@ -65,3 +68,5 @@ Node 24 (`.nvmrc`, installed via nvm). Non-interactive shells must load nvm firs
 - `npm run db:reset` — rebuild local DB from `supabase/migrations/` + `supabase/seed.sql`
 - `npm run db:types` — regenerate `src/lib/db/database.types.ts`
 - `npm run db:push` — apply migrations to the hosted project (once linked)
+- Never run two `next dev`/`next build` at once in this folder (shared `.next/` gets corrupted).
+  If the user's dev server is running, test against it and skip `npm run build`.

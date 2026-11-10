@@ -1,6 +1,6 @@
 # Mental Load — Product & Technical Spec
 
-> Status: v1 draft (Nov 2026). This is the source of truth for what we're building.
+> Status: v1 (Nov 2026). **Phase 1 complete (2026-11-10).** This is the source of truth for what we're building.
 > Update it when decisions change. Claude Code: read this before starting any phase.
 
 ---
@@ -98,7 +98,9 @@ the calendar and in newsletters, and is checked off separately from the main ite
 
 Every item has one **hat** (category): Work, School, Home, Pets, Health, Personal.
 Hats are editable per household (name, color, default visibility). Filtering by hat works
-in every view.
+in every view. (Phase 1: Settings → Hats edits name/color/default visibility, adds hats, and
+deletes a hat only when no item uses it, including items the editor can't see. Changing a
+hat's default doesn't change existing items.)
 
 ### 3.5 Visibility & sharing
 
@@ -466,13 +468,18 @@ Controls:
   field placeholder. Contact names/phone numbers are fine.
 - Supabase free plan has no automatic backups → provide a **JSON export** (Settings → Export)
   and run it monthly; consider a scheduled export later.
+  Implemented in Phase 1: `GET /api/export` returns everything the signed-in user can see
+  (read through RLS, paged): households, profiles, hats, items, prep_steps,
+  occurrence_overrides, completions, goals, goal_checkins, and their own newsletter_prefs,
+  with `version`, `exportedAt` and per-table `counts`. Each person's export differs (private
+  items). There is no import yet.
 - Strip notes from AI prompts by default (see §7).
 
 ---
 
 ## 10. Build phases
 
-### Phase 1 — Foundation (no AI)
+### Phase 1 — Foundation (no AI) ✅ complete 2026-11-10
 - Next.js + Supabase setup, magic-link auth, household auto-created on first login.
 - Schema + RLS + seed hats. Sharing columns exist from day one.
 - Item CRUD for all five types, notes, prep steps, recurrence (RRULE), occurrence overrides.
@@ -483,6 +490,12 @@ Controls:
 - Tests: recurrence expansion, prep-step date math, DST boundaries, RLS policies.
 
 **Done when:** you can run your real life in it for a week without AI.
+
+**Verification (2026-11-10):** 149 unit tests (recurrence, prep math, DST 2026/2027,
+overrides, done log, goals, filters), 55 RLS/policy tests, and 108 headless-browser checks
+across calendar, skip/move, check-off/done log, goals, settings/export (two users, desktop +
+phone + a non-Chicago browser timezone). The remaining "done when" is real-world: use it
+for a week on the hosted deployment.
 
 ### Phase 2 — Newsletters + AI
 - Newsletter builder (pure, tested) + renderer + in-app archive.

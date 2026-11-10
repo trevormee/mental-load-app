@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { requireUserId } from "@/lib/auth/session";
+import { DisplayNameForm, HatsEditor } from "./SettingsForms";
 
 export const metadata: Metadata = { title: "Settings · Mental Load" };
 
@@ -13,14 +14,16 @@ export default async function SettingsPage() {
   ]);
 
   return (
-    <div className="space-y-8">
+    <div className="mx-auto max-w-3xl space-y-8">
       <h1 className="text-2xl font-semibold">Settings</h1>
 
       <section className="rounded-lg border border-slate-200 bg-white p-4">
         <h2 className="font-medium">Account</h2>
-        <dl className="mt-2 grid grid-cols-[8rem_1fr] gap-y-1 text-sm">
-          <dt className="text-slate-500">Name</dt>
-          <dd>{profile?.display_name}</dd>
+        <dl className="mt-2 grid grid-cols-[8rem_1fr] items-center gap-y-2 text-sm">
+          <dt className="text-slate-500">Display name</dt>
+          <dd>
+            <DisplayNameForm initial={profile?.display_name ?? ""} />
+          </dd>
           <dt className="text-slate-500">Email</dt>
           <dd>{profile?.email}</dd>
         </dl>
@@ -36,20 +39,30 @@ export default async function SettingsPage() {
           <dt className="text-slate-500">Members</dt>
           <dd>{members?.map((m) => m.display_name).join(", ")}</dd>
         </dl>
+        <p className="mt-3 text-xs text-slate-500">Inviting someone to your household comes in Phase 4.</p>
       </section>
 
       <section className="rounded-lg border border-slate-200 bg-white p-4">
         <h2 className="font-medium">Hats</h2>
-        <ul className="mt-2 space-y-1 text-sm">
-          {hats?.map((h) => (
-            <li key={h.id} className="flex items-center gap-2">
-              <span className="inline-block size-3 rounded-full" style={{ backgroundColor: h.color }} aria-hidden />
-              <span>{h.name}</span>
-              <span className="text-slate-500">· {h.default_visibility === "shared" ? "shared by default" : "private by default"}</span>
-            </li>
-          ))}
-        </ul>
-        <p className="mt-3 text-xs text-slate-500">Editing hats and JSON export come later in Phase 1.</p>
+        <HatsEditor
+          hats={(hats ?? []).map((h) => ({
+            id: h.id,
+            name: h.name,
+            color: h.color,
+            defaultVisibility: h.default_visibility as "private" | "shared",
+          }))}
+        />
+      </section>
+
+      <section className="rounded-lg border border-slate-200 bg-white p-4">
+        <h2 className="font-medium">Export</h2>
+        <p className="mt-1 text-sm text-slate-600">
+          Download everything you can see (items, prep steps, done log, goals and check-ins) as a JSON file. The free database plan has no
+          automatic backups, so do this about once a month and keep the file somewhere safe.
+        </p>
+        <a href="/api/export" download className="mt-3 inline-block rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800">
+          Download JSON export
+        </a>
       </section>
     </div>
   );
