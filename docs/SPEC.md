@@ -197,7 +197,8 @@ ai_usage        (id, user_id, feature text, model text, input_tokens int, output
   `items.updated_at`; `household_invites.invited_by`; `profiles.household_id` is NOT NULL;
   `goals.period` ∈ weekly/monthly/quarterly/yearly; hat `color` is `#rrggbb`.
 - Integrity: composite FKs keep an item's owner, assignee and hat inside the item's
-  household, and a completion's prep step on the same item. CHECKs enforce per-type shape
+  household, and a completion's prep step on the same item. Deleting an assignee's profile
+  clears `assigned_to` only (`ON DELETE SET NULL (assigned_to)`, migration 2026-11-10). CHECKs enforce per-type shape
   (dated types need `start_date`; goal/backlog have none; only recurring (required) and
   deadline (optional) carry an RRULE; deadlines have no time; end ≥ start).
 - `items.visibility` defaults from the hat when omitted (trigger). `owner_id`/`household_id`

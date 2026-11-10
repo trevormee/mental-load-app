@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { cleanup, createWorld, hatId, insertItem, ok, type World } from "./helpers";
+import { admin, cleanup, createUser, createWorld, hatId, insertItem, joinHousehold, ok, type World } from "./helpers";
 
 let w: World;
 let hats: { home: string; work: string; pets: string };
@@ -101,6 +101,18 @@ describe("items: writes", () => {
     ok(await w.alice.client.from("items").insert({ type: "event", title: "x", start_date: "2026-12-01", hat_id: hats.home, assigned_to: w.bob.id }));
     const res = await w.alice.client.from("items").insert({ type: "event", title: "x", start_date: "2026-12-01", hat_id: hats.home, assigned_to: w.eve.id });
     expect(res.error?.code).toBe("23503");
+  });
+});
+
+describe("items: deleting an assignee", () => {
+  it("clears the assignment but keeps the item in its household", async () => {
+    const carol = await createUser("Carol");
+    await joinHousehold(carol, w.alice.householdId);
+    const row = await insertItem(w.alice, { hat_id: hats.home, assigned_to: carol.id });
+    const { error } = await admin().auth.admin.deleteUser(carol.id);
+    expect(error).toBeNull();
+    const after = ok(await w.alice.client.from("items").select("assigned_to, household_id").eq("id", row.id).single());
+    expect(after).toEqual({ assigned_to: null, household_id: w.alice.householdId });
   });
 });
 
