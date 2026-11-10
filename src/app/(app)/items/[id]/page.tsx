@@ -1,0 +1,142 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { HatChip } from "@/components/HatChip";
+import { Linkified } from "@/components/Linkified";
+import { requireUserId } from "@/lib/auth/session";
+import { HOUSEHOLD_TZ } from "@/lib/config";
+import { addDays, formatISODate, formatWallTime, todayInTz } from "@/lib/dates/isoDate";
+import { describeOffset, describeWhen, toExpandable, toPrepStep } from "@/lib/items/describe";
+import { ITEM_TYPE_LABELS, MAX_PREP_OFFSET_DAYS } from "@/lib/items/input";
+import { loadHousehold, loadItem } from "@/lib/items/queries";
+import { expandItem, expandPrepSteps, type ItemType } from "@/lib/occurrences";
+import { ArchiveButton, DeleteButton } from "./ItemActions";
+
+export const metadata: Metadata = { title: "Item · Mental Load" };
+
+const linkBtn = "rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50";
+
+export default async function ItemPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const { userId, supabase } = await requireUserId();
+  const [loaded, { hats, members }] = await Promise.all([loadItem(supabase, id), loadHousehold(supabase)]);
+  if (!loaded) notFound();
+  const { item, prepSteps } = loaded;
+
+  const hat = hats.find((h) => h.id === item.hat_id);
+  const owner = members.find((m) => m.id === item.owner_id);
+  const assignee = members.find((m) => m.id === item.assigned_to);
+  const isOwner = item.owner_id === userId;
+  const archived = item.status === "archived";
+  const today = todayInTz(HOUSEHOLD_TZ);
+
+  // Upcoming occurrences (computed, never stored) with each one's prep-step dates.
+  const exp = toExpandable({ ...item, status: "active" });
+  const steps = prepSteps.map(toPrepStep);
+  let upcoming: { date: string; endDate: string; occurrenceDate: string; startTime: string | null; moved: boolean; prep: { title: string; date: string; offsetDays: number }[] }[] = [];
+  let scheduleError = false;
+  try {
+    const occ = expandItem(exp, [], { start: today, end: addDays(today, 3 * 366) }, HOUSEHOLD_TZ).slice(0, 5);
+    const last = occ.at(-1);
+    const prep = last ? expandPrepSteps(exp, steps, [], { start: addDays(today, -MAX_PREP_OFFSET_DAYS), end: last.date }, HOUSEHOLD_TZ) : [];
+    upcoming = occ.map((o) => ({
+      ...o,
+      prep: prep.filter((p) => p.occurrenceDate === o.occurrenceDate).map((p) => ({ title: p.title, date: p.date, offsetDays: p.offsetDays })),
+    }));
+  } catch {
+    scheduleError = true;
+  }
+
+  const type = item.type as ItemType;
+
+  return (
+    <div className="mx-auto max-w-2xl space-y-6">
+      <div>
+        <Link href="/items" className="text-sm text-slate-600 hover:underline">
+          ← Items
+        </Link>
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          {hat && <HatChip name={hat.name} color={hat.color} />}
+          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-700">{ITEM_TYPE_LABELS[type]}</span>
+          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-700">{item.visibility === "shared" ? "Shared" : "Private"}</span>
+          {archived && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-900">Archived</span>}
+        </div>
+        <h1 className="mt-2 text-2xl font-semibold break-words">{item.title}</h1>
+        <p className="mt-1 text-slate-600">{describeWhen(item)}</p>
+        {(!isOwner || assignee) && (
+          <p className="mt-1 text-sm text-slate-500">
+            {!isOwner && owner && <>Added by {owner.display_name}. </>}
+            {assignee && <>Assigned to {assignee.display_name}.</>}
+          </p>
+        )}
+      </div>
+
+      <div className="flex flex-wrap gap-2">
+        <Link href={`/items/${item.id}/edit`} className={linkBtn}>
+          Edit
+        </Link>
+        {type === "backlog" && (
+          <>
+            <Link href={`/items/${item.id}/edit?schedule=event`} className={linkBtn}>
+              Schedule as event
+            </Link>
+            <Link href={`/items/${item.id}/edit?schedule=deadline`} className={linkBtn}>
+              Schedule as deadline
+            </Link>
+          </>
+        )}
+        <ArchiveButton id={item.id} archived={archived} />
+        {isOwner && <DeleteButton id={item.id} />}
+      </div>
+
+      {item.notes && (
+        <section className="rounded-lg border border-slate-200 bg-white p-4">
+          <h2 className="text-sm font-medium text-slate-700">Notes</h2>
+          <Linkified text={item.notes} className="mt-1 text-sm" />
+        </section>
+      )}
+
+      {prepSteps.length > 0 && (
+        <section className="rounded-lg border border-slate-200 bg-white p-4">
+          <h2 className="text-sm font-medium text-slate-700">Prep steps</h2>
+          <ul className="mt-1 space-y-1 text-sm">
+            {prepSteps.map((s) => (
+              <li key={s.id}>
+                {s.title} <span className="text-slate-500">· {describeOffset(s.offset_days)}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {item.start_date && (
+        <section className="rounded-lg border border-slate-200 bg-white p-4">
+          <h2 className="text-sm font-medium text-slate-700">Upcoming{archived && " (if restored)"}</h2>
+          {scheduleError && <p className="mt-1 text-sm text-red-700">This item&apos;s repeat rule couldn&apos;t be read. Edit it to fix the schedule.</p>}
+          {!scheduleError && upcoming.length === 0 && <p className="mt-1 text-sm text-slate-500">Nothing upcoming. All dates are in the past.</p>}
+          <ul className="mt-1 divide-y divide-slate-100 text-sm">
+            {upcoming.map((o) => (
+              <li key={o.occurrenceDate} className="py-2">
+                <div>
+                  {formatISODate(o.date, "EEE, MMM d, yyyy")}
+                  {o.endDate !== o.date && ` – ${formatISODate(o.endDate, "EEE, MMM d")}`}
+                  {o.startTime && <span className="text-slate-500"> · {formatWallTime(o.startTime)}</span>}
+                </div>
+                {o.prep.length > 0 && (
+                  <ul className="mt-1 space-y-0.5 pl-4 text-xs text-slate-600">
+                    {o.prep.map((p) => (
+                      <li key={p.title + p.date}>
+                        Prep: {p.title} · {formatISODate(p.date, "EEE, MMM d")}
+                        {p.date < today && <span className="text-amber-700"> (past)</span>}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
+  );
+}

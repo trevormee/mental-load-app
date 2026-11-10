@@ -1,0 +1,89 @@
+import type { ItemType } from "@/lib/occurrences";
+import { fromRrule, type Recurrence } from "@/lib/recurrence/presets";
+import type { ItemRow, PrepStepRow } from "@/lib/items/describe";
+import type { HatRow } from "@/lib/items/queries";
+
+export interface PrepStepDraft {
+  key: string;
+  id?: string;
+  title: string;
+  amount: string;
+  unit: "days" | "weeks";
+}
+
+export interface EditorValues {
+  id: string | null;
+  type: ItemType;
+  title: string;
+  notes: string;
+  hatId: string;
+  visibility: "private" | "shared";
+  /** True once the user picks visibility explicitly; until then it follows the hat. */
+  visibilityTouched: boolean;
+  assignedTo: string;
+  startDate: string;
+  multiDay: boolean;
+  endDate: string;
+  allDay: boolean;
+  startTime: string;
+  endTime: string;
+  repeat: Recurrence | null;
+  rruleUntil: string;
+  priority: string;
+  prepSteps: PrepStepDraft[];
+}
+
+let keySeq = 0;
+export const newKey = () => `k${++keySeq}`;
+
+export function draftFromOffset(id: string | undefined, title: string, offsetDays: number): PrepStepDraft {
+  const weeks = offsetDays % 7 === 0;
+  return { key: newKey(), id, title, amount: String(weeks ? offsetDays / 7 : offsetDays), unit: weeks ? "weeks" : "days" };
+}
+
+export function blankValues(opts: { type: ItemType; date: string | null; hats: HatRow[]; hatId?: string | null }): EditorValues {
+  const hat = opts.hats.find((h) => h.id === opts.hatId) ?? opts.hats[0];
+  return {
+    id: null,
+    type: opts.type,
+    title: "",
+    notes: "",
+    hatId: hat?.id ?? "",
+    visibility: (hat?.default_visibility as "private" | "shared") ?? "private",
+    visibilityTouched: false,
+    assignedTo: "",
+    startDate: opts.date ?? "",
+    multiDay: false,
+    endDate: "",
+    allDay: true,
+    startTime: "",
+    endTime: "",
+    repeat: null,
+    rruleUntil: "",
+    priority: "",
+    prepSteps: [],
+  };
+}
+
+export function valuesFromRow(item: ItemRow, steps: PrepStepRow[]): EditorValues {
+  return {
+    id: item.id,
+    type: item.type as ItemType,
+    title: item.title,
+    notes: item.notes ?? "",
+    hatId: item.hat_id,
+    visibility: item.visibility as "private" | "shared",
+    visibilityTouched: true,
+    assignedTo: item.assigned_to ?? "",
+    startDate: item.start_date ?? "",
+    multiDay: item.end_date !== null,
+    endDate: item.end_date ?? "",
+    allDay: item.start_time === null,
+    startTime: item.start_time?.slice(0, 5) ?? "",
+    endTime: item.end_time?.slice(0, 5) ?? "",
+    repeat: item.rrule ? fromRrule(item.rrule) : null,
+    rruleUntil: item.rrule_until ?? "",
+    priority: item.priority?.toString() ?? "",
+    prepSteps: steps.map((s) => draftFromOffset(s.id, s.title, s.offset_days)),
+  };
+}

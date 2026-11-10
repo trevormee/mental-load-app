@@ -245,6 +245,19 @@ ai_usage        (id, user_id, feature text, model text, input_tokens int, output
   plus "custom" (stored as RRULE).
 - Edit-this-occurrence vs edit-the-series for recurring items (skip / move one occurrence).
 
+**Implementation notes (Phase 1, step 5):**
+- Editor input is validated by `parseItemInput` (`src/lib/items/input.ts`), shared by client
+  and server; it normalizes per type (e.g. deadlines drop times, backlog/goal drop dates and
+  prep steps) and mirrors the DB CHECKs. Single-day end time must be after start time.
+- Recurrence presets: daily, weekly (days), monthly on day N (or last day), monthly on the
+  Nth weekday (1st–4th/last), yearly, plus custom RRULE. Stored rules that don't exactly match
+  a preset are shown and kept as custom. Repeat end uses `rrule_until`, not UNTIL.
+- Saving syncs prep steps by id (kept steps keep their completions; removed steps delete
+  theirs). A failed prep-step save on create rolls back the new item.
+- A non-owner editing a shared item can't change visibility (UI locked + server ignores it +
+  DB trigger). Only the owner sees Delete.
+- "Schedule" on a backlog item opens the editor as an event or deadline.
+
 ### F3. Done log
 
 - Checking off writes a `completions` row; undo deletes it.
