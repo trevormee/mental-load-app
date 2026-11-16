@@ -54,7 +54,8 @@ One Vercel cron (Hobby = once per day, UTC): `0 11 * * *` → `/api/cron/daily`,
 idempotent.
 
 ## Status
-Phase 1 complete (2026-11-10). Next: hosted Supabase + Vercel deploy, then Phase 2.
+Phase 1 complete (2026-11-10). Phases re-planned 2026-11-16 (see `docs/SPEC.md` §10):
+Phase 2 = deploy + Resend SMTP + invites + home-screen install + Review views.
 
 ## Commands
 Node 24 (`.nvmrc`, installed via nvm). Non-interactive shells must load nvm first:

@@ -362,21 +362,51 @@ that period (weight, savings balance…), not the amount achieved. Progress is c
 
 See §6.
 
-### F9. Sharing (phase 4)
+### F9. Sharing (Phase 2)
 
 - Invite by email → magic link → joins household.
 - Per-item visibility toggle; hat-level default visibility setting.
 - Assignment: "assigned to" shown on cards and in newsletters ("Hers: …").
 
-### F10. PWA (phase 4)
+### F10. PWA (Phase 2: install basics · Phase 3: offline + push)
 
-- Web app manifest, icons, service worker, "Add to Home Screen" instructions page.
-- Web push notifications (iOS requires the app to be installed to the home screen first).
-- Offline: read-only cached view of the current week.
+- **Phase 2:** web app manifest, icons (incl. `apple-touch-icon`), standalone display,
+  theme color, iPhone safe-area handling, phone-friendly navigation, and an "Add to Home
+  Screen" instructions page.
+- **Phase 3:** service worker; offline read-only cached view of the current week; web push
+  notifications (iOS requires the app to be installed to the home screen first, iOS 16.4+).
+
+### F11. Review views (Phase 2)
+
+Decision 2026-11-16: the deterministic newsletter content ships first as an **in-app Review
+page** you open on your own schedule (Sunday for the week, the 1st for the month, …). No
+AI, no stored editions, no email needed. Built on the same pure builder as §6 so emailed
+editions (Phase 3) and AI summaries (Phase 5) reuse it unchanged.
+
+- **Periods** (with prev/next arrows): **Today · Week (Sun–Sat) · Month · Quarter
+  (Jan/Apr/Jul/Oct) · Year** (calendar-aligned), plus rolling **Next 30 / 60 / 90 days**
+  from today.
+- **Sections** (empty sections hidden):
+  - **Needs attention:** overdue occurrences and prep steps, not done.
+  - **Start now:** prep steps whose date falls in the period.
+  - **Deadlines** and **Events**: by day for Today/Week, by week for longer periods.
+  - **Recurring:** by day for short periods; **collapsed** for Month and longer
+    ("Flea meds · monthly · 3×").
+  - **Heavy weeks** (§6.3) for Month and longer.
+  - **Goals:** check-ins due and progress.
+  - **Looking back:** what got done in the previous period of the same length.
+- Quarter and Year views emphasize deadlines, events, trips and prep starts, and summarize
+  repeating items instead of listing every one.
+- Check-off works directly from the review. Respects visibility (per user) and the same
+  hat/person filters as the calendar.
 
 ---
 
 ## 6. Newsletter engine
+
+> Sequencing (decided 2026-11-16): the pure builder ships in **Phase 2** as the in-app Review
+> page (F11). The daily cron, stored editions and email delivery come in **Phase 3**, and AI
+> summaries in **Phase 5**. The architecture below is unchanged.
 
 ### 6.1 Architecture
 
@@ -497,25 +527,47 @@ across calendar, skip/move, check-off/done log, goals, settings/export (two user
 phone + a non-Chicago browser timezone). The remaining "done when" is real-world: use it
 for a week on the hosted deployment.
 
-### Phase 2 — Newsletters + AI
-- Newsletter builder (pure, tested) + renderer + in-app archive.
-- Daily cron route + `vercel.json`.
-- Optional AI summary + `ai_usage` logging + budget guard.
-- Email delivery via Resend + prefs page.
-- Fast capture (AI + chrono-node fallback) with confirm card.
+> Re-planned 2026-11-16 around the real goals: use it on iPhone, together with my fiancée,
+> with regular reviews. AI is optional and comes last.
 
-### Phase 3 — Time-savers
-- Template packs + picker.
-- Syllabus import (text first, then PDF).
-- Heavy-week detection refinements; "this month last year" section.
+### Phase 2 — Go live, together, on iPhone
+- **Deploy:** hosted Supabase project (free) linked with migrations pushed; Vercel (Hobby)
+  project; production env vars; Supabase Auth Site URL and redirect URLs for the Vercel domain.
+- **Auth email:** Supabase's built-in sender only reaches project team members and is
+  heavily rate-limited, so magic links and invites go through **Resend SMTP with a verified
+  sending domain** (about $10–15/yr, approved).
+- **Lock down sign-ups** once the owner account exists; new people join only by invite.
+- **Invites (F9):** invite by email from Settings → Household; the link signs the invitee in
+  and joins them to the household. Show "assigned to" on items and in reviews.
+- **Home-screen install (F10, Phase 2 part):** manifest, icons, standalone mode, safe areas,
+  phone navigation, install guide.
+- **Review views (F11)** with heavy-week detection (§6.3).
+- Tests: review builder for every period (incl. DST and quarter/year edges), heavy weeks,
+  invite acceptance + RLS for invites.
 
-### Phase 4 — Sharing & phone
-- Invites, per-item visibility UI, hat default visibility, assignment.
-- PWA manifest + service worker + install guide.
-- Web push notifications (optional reminder at prep-step dates).
+**Done when:** both of us use it from the iPhone home screen for a week, including a Sunday
+weekly review.
+
+### Phase 3 — Phone & reminders
+- Service worker: offline read-only view of the current week.
+- Web push: reminders on prep-step dates, due items, and goal check-ins.
+- Read-only `.ics` subscription feed (items appear in Apple/Google Calendar).
+- Daily cron (`vercel.json`, §8), stored editions in `newsletters`, and **email digests** via
+  Resend (weekly Sunday, monthly 1st, etc.) with a preferences page.
+
+### Phase 4 — Time-savers
+- Template packs + picker (F6).
+- Quick-add with natural dates using `chrono-node` and keyword hat matching (the non-AI
+  path of F5) with a confirm card.
+- Syllabus import, manual first (paste a table).
+- "This month last year" section and heavy-week refinements.
+
+### Phase 5 — AI (optional)
+- AI review/newsletter summary paragraph, `ai_usage` logging, budget guard (§7).
+- AI fast capture (F5) on top of the Phase 4 quick-add.
+- AI syllabus extraction from text and PDF (F7).
 
 ### Later / maybe
-- Read-only `.ics` subscription feed (shows events in Apple/Google Calendar without sync).
 - Google Calendar two-way sync.
 - TimeTree data import (if an export path exists).
 - Native iOS app.
@@ -554,6 +606,7 @@ ALLOWED_EMAILS=                   # optional sign-in allowlist (comma-separated)
 ## 13. Open questions
 
 - App name (placeholder: "Mental Load").
-- Sending domain for email (needed to email the second user).
+- Sending domain for email: **decided 2026-11-16, buy one (~$10–15/yr)**. Needed in Phase 2
+  for magic-link/invite emails (Resend SMTP), and later for digests. Which domain is TBD.
 - Whether daily email should exist at all, or daily stays in-app only.
 - Goal check-in reminder: newsletter only, or also a push notification?
