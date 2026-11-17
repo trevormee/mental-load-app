@@ -596,6 +596,14 @@ for a week on the hosted deployment.
 **Done when:** both of us use it from the iPhone home screen for a week, including a Sunday
 weekly review.
 
+**Status (2026-11-17): built and live.** Deployed at https://mindclear.app (Cloudflare DNS →
+Vercel; hosted Supabase; Resend SMTP from `login@mindclear.app`; sign-ups disabled).
+Verification: 175 unit tests, 63 RLS/policy tests, 156 headless-browser checks (calendar,
+skip/move, done, goals, settings/export, invites, review, iPhone layout + code sign-in).
+Final-pass fixes: exact email matching in invites (`ilike` treated `_` as a wildcard), and
+baseline security headers (`X-Frame-Options: DENY`, `frame-ancestors 'none'`, `nosniff`,
+`Referrer-Policy`, `Permissions-Policy`, no `X-Powered-By`). Remaining: the real-world week.
+
 ### Phase 3 — Phone & reminders
 - Service worker: offline read-only view of the current week.
 - Web push: reminders on prep-step dates, due items, and goal check-ins.

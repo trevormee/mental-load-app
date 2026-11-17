@@ -54,8 +54,11 @@ One Vercel cron (Hobby = once per day, UTC): `0 11 * * *` → `/api/cron/daily`,
 idempotent.
 
 ## Status
-Phase 1 complete (2026-11-10). Phases re-planned 2026-11-16 (see `docs/SPEC.md` §10):
-Phase 2 = deploy + Resend SMTP + invites + home-screen install + Review views.
+Phase 1 complete (2026-11-10). Phase 2 built and live at https://mindclear.app (2026-11-17):
+deploy, Resend SMTP, invites, iPhone home-screen app, Review (home page). Its "done when" is a
+real week of use by both people. Next: Phase 3 (push, offline, .ics, email digests).
+Deploy notes: `git push` deploys; migrations need `npm run db:push`; email templates in
+`supabase/templates/` must be pasted into the hosted project.
 
 ## Commands
 Node 24 (`.nvmrc`, installed via nvm). Non-interactive shells must load nvm first:

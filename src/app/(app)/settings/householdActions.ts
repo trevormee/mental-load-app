@@ -38,7 +38,8 @@ export async function inviteMember(input: { name: string; email: string }): Prom
   const { name, email } = parsed.data;
   const admin = createAdminClient();
 
-  const existing = await admin.from("profiles").select("id").ilike("email", email).limit(1);
+  // Exact match (Supabase stores emails lowercased; `ilike` would treat "_" as a wildcard).
+  const existing = await admin.from("profiles").select("id").eq("email", email).limit(1);
   if (existing.error) return { ok: false, message: "Couldn't check that email. Try again." };
   if (existing.data.length) {
     return { ok: false, message: "That email already has a MindClear account. Joining an existing account to your household isn't supported yet." };
@@ -46,7 +47,7 @@ export async function inviteMember(input: { name: string; email: string }): Prom
 
   const profile = await me(supabase, userId);
   // Clear any earlier unsent/expired attempt for this email in my household.
-  await supabase.from("household_invites").delete().ilike("email", email).is("accepted_at", null);
+  await supabase.from("household_invites").delete().eq("email", email).is("accepted_at", null);
   const inv = await supabase
     .from("household_invites")
     .insert({ household_id: profile.household_id, invited_by: userId, email })
@@ -112,7 +113,7 @@ export async function cancelInvite(memberId: string): Promise<HouseholdResult> {
   const admin = createAdminClient();
   const { error } = await admin.auth.admin.deleteUser(memberId);
   if (error) return { ok: false, message: "Couldn't cancel the invite." };
-  await supabase.from("household_invites").delete().ilike("email", found.member.email);
+  await supabase.from("household_invites").delete().eq("email", found.member.email.toLowerCase());
   revalidatePath("/settings");
   revalidatePath("/", "layout");
   return { ok: true, message: "Invite canceled." };

@@ -1,50 +1,45 @@
-# MindClear: Phase 1 walkthrough
+# MindClear user guide
 
-MindClear (the app's name; the repo is still `mental-load`). A hands-on tour of everything that works today. It runs **locally on your computer**: nothing
-is online yet, no real emails are sent, and there's no AI. Plan on 30–45 minutes.
-
-Keep a scratch list of anything confusing, slow, ugly or missing while you go. That list is
-the most useful input before we deploy.
+MindClear (the repo is still called `mental-load`) is live at **https://mindclear.app**. This
+guide covers everything that works today: Phase 1 plus Phase 2 (online, iPhone, invites,
+Review). There's no AI. A section at the end covers running a local copy for development.
 
 ---
-
-## 0. Start the app
-
-In the VS Code terminal (WSL):
-
-1. Make sure **Docker Desktop** is running on Windows.
-2. Start the local database: `npm run db:start` (about 10–30 seconds; it's fine if it's already running).
-3. Start the app: `npm run dev`
-4. Open **http://localhost:3000**
-
-When you're done for the day: stop the app with **Ctrl+C**. You can leave the database
-running or stop it with `npm run db:stop`. Your data survives either way.
-
-> Only one `npm run dev` at a time. Two copies in this folder corrupt each other (that's
-> what caused the error back in step 7).
-
----
-
-## iPhone (live site)
-
-1. In **Safari**, open **https://mindclear.app**, then tap **Share → Add to Home Screen**. Leave
-   **Open as Web App** on (if shown), then tap **Add** (full guide at mindclear.app/install).
-2. Open MindClear from the home screen, enter your email, and **type the code** from the email.
-   Tapping the email's button would sign in Safari, not the home-screen app.
-3. On phones, use the bottom tabs. **+** (top right) adds an item. Calendar filters live behind
-   **Filters**. Sign out is at the bottom of **Settings**.
 
 ## 1. Sign in
 
-1. On the sign-in page, enter any email and click **Email me a sign-in code**.
-2. Open the local inbox at **http://127.0.0.1:54324** (Mailpit), open the newest email to
-   that address, and click its sign-in link.
-3. Either type the **code** from the email, or tap its button (the button works on any device).
-   Each code/link works once and expires after an hour.
+- **On a computer:** go to **mindclear.app**, enter your email, then type the **code** from
+  the email (or tap its **Sign in to MindClear** button; the button works on any device).
+  Each code works once and expires after an hour.
+- **On iPhone** (recommended): in **Safari**, open **mindclear.app**, tap **Share → Add to Home
+  Screen**, leave **Open as Web App** on, and tap **Add** (step-by-step at mindclear.app/install).
+  Open MindClear from the home screen and **type the code**. Tapping the email's button would
+  sign in Safari, not the home-screen app.
+- You stay signed in on each device until you sign out (Settings, at the bottom). A new
+  browser or device, including the home-screen app, needs its own sign-in once.
+- MindClear opens on **Review**. On phones, use the bottom tabs; **+** (top right) adds an item.
 
-The first sign-in for an email creates your **household**, your **profile**, and six
-**hats**: Work, School, Home, Pets, Health, Personal. Home and Pets are *shared* by default;
-the rest are *private*.
+Your first sign-in created your **household**, your **profile**, and six **hats**: Work,
+School, Home, Pets, Health, Personal. Home and Pets are *shared* by default; the rest are
+*private*. People you **invite** join your household instead (section 10).
+
+---
+
+## Review: your home page
+
+**Review is MindClear's home page.** It opens on the period that fits the day: **Week** on Sundays, **Month** on
+the 1st, **Quarter** and **Year** at their starts, otherwise **Today**. Switch with the chips:
+Today · Week · Month · Quarter · Year · Next 30/60/90 days. ← / → step through weeks, months,
+etc.
+
+- **Needs attention:** missed things from the last 30 days (repeating items show just the
+  latest, with "+N earlier missed").
+- **Start now:** prep steps in the period.
+- **Day by day** (Today/Week), or **Deadlines / Events by week + Repeating summary + Heavy
+  weeks** (longer periods).
+- **Looking back:** what got done in the previous period.
+- **✓ Mark done** works right there. **Show** switches between Everyone, Mine, your partner's,
+  and Shared.
 
 ---
 
@@ -215,23 +210,7 @@ about monthly, since the free database plan has no automatic backups. There's no
 
 ---
 
-## Review (your weekly/monthly check-in)
-
-**Review is MindClear's home page.** It opens on the period that fits the day: **Week** on Sundays, **Month** on
-the 1st, **Quarter** and **Year** at their starts, otherwise **Today**. Switch with the chips:
-Today · Week · Month · Quarter · Year · Next 30/60/90 days. ← / → step through weeks, months,
-etc.
-
-- **Needs attention:** missed things from the last 30 days (repeating items show just the
-  latest, with "+N earlier missed").
-- **Start now:** prep steps in the period.
-- **Day by day** (Today/Week), or **Deadlines / Events by week + Repeating summary + Heavy
-  weeks** (longer periods).
-- **Looking back:** what got done in the previous period.
-- **✓ Mark done** works right there. **Show** switches between Everyone, Mine, your partner's,
-  and Shared.
-
-## 10. Invite your partner (live site)
+## 10. Invite your partner
 
 1. **Settings → Household → Invite someone**: enter their name and email, then **Send invite**.
 2. They get an email from MindClear. **Join and sign in** works for an hour. After that,
@@ -264,34 +243,50 @@ This is a local-only shortcut. On the real site, use **Invite someone** (section
 
 ---
 
-## What's *not* in Phase 1 (expected gaps)
+## Not built yet (expected gaps)
 
-- No newsletters (daily/weekly/monthly/yearly). That's Phase 2.
-- No fast-capture text box or AI of any kind (Phase 2), and no syllabus import or template
-  packs (Phase 3).
-- No push notifications or offline mode yet (Phase 3).
-- No real emails: sign-in links only appear in the local Mailpit inbox.
-- Local only. It isn't online until we deploy.
+- No push notifications, offline mode, calendar (.ics) feed or email digests. That's Phase 3.
+- No templates or natural-language quick-add (Phase 4), and no AI (optional Phase 5).
+- Invites are for **new** accounts. Moving an existing account into your household, or
+  removing someone who has joined, isn't in the app yet.
 
 ## If something goes wrong
 
 | Symptom | Fix |
 |---|---|
-| "That sign-in link didn't work" | Request a new one. Links are single-use and expire after an hour. |
-| Pages error out / 500 after running things in two terminals | Stop the app (Ctrl+C), run `rm -rf .next`, then `npm run dev` again. |
-| "Port 3000 is in use" | Another `npm run dev` is still running. Close that terminal. |
-| Database errors / can't connect | Make sure Docker Desktop is running, then `npm run db:start`. |
-| Want a clean slate | `npm run db:reset` **wipes all local data**, including your account. |
+| "That sign-in link didn't work" / "That code didn't work" | Request a new one. Codes and links are single-use and expire after an hour. Use the newest email. |
+| "There's no MindClear account for that email" | That person needs an invite (Settings → Household). |
+| The iPhone app doesn't show a new feature | Close it fully (swipe it away in the app switcher) and reopen. |
+| The email has a button but no code | The Supabase **Magic Link** template needs the latest `supabase/templates/magic_link.html`. |
+| Local: pages error / 500 after two terminals | Stop the app, run `rm -rf .next`, then `npm run dev`. |
+| Local: database errors | Make sure Docker Desktop is running, then `npm run db:start`. |
 
 ---
 
-## Where we are (Nov 10, 2026)
+## Appendix: run a local copy (development)
 
-- **Phase 1 code is complete and tested** (149 unit tests, 55 database-permission tests,
-  108 browser checks).
-- **Next, after you've played with it:**
-  1. Create the hosted Supabase project and push the database.
-  2. Deploy to Vercel.
-  3. Sign in on the live site and turn off new sign-ups.
-  4. Use it for real for a week (Phase 1's "done when").
-- **Then Phase 2:** newsletters, the daily email, and AI fast capture.
+In the VS Code terminal (WSL):
+
+1. Make sure **Docker Desktop** is running on Windows.
+2. Start the local database: `npm run db:start` (about 10–30 seconds; it's fine if it's already running).
+3. Start the app: `npm run dev`
+4. Open **http://localhost:3000**
+
+When you're done for the day: stop the app with **Ctrl+C**. You can leave the database
+running or stop it with `npm run db:stop`. Your data survives either way.
+
+> Only one `npm run dev` at a time. Two copies in this folder corrupt each other.
+
+Locally, sign-in emails don't go out: they appear in the test inbox at
+**http://127.0.0.1:54324** (Mailpit). The local copy has its own separate database and accounts.
+
+---
+
+## Where we are (Nov 17, 2026)
+
+- **Phase 2 is built and live:** hosted at mindclear.app, iPhone home-screen app, invites,
+  and Review as the home page.
+- **Phase 2 is done when** you both use it from your iPhones for a week, including a Sunday
+  weekly review.
+- **Next, Phase 3:** reminders (push notifications), offline view, an .ics feed for Apple
+  Calendar, and email digests.
