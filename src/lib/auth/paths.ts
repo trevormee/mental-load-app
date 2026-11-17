@@ -1,5 +1,14 @@
 /** Routes reachable while signed out. Everything else requires a session. */
-const PUBLIC_PATHS = ["/login", "/auth/callback", "/auth/confirm"];
+const PUBLIC_PATHS = [
+  "/login",
+  "/auth/callback",
+  "/auth/confirm",
+  "/install",
+  // Home-screen install assets must load without a session.
+  "/manifest.webmanifest",
+  "/icon",
+  "/apple-icon",
+];
 
 export function isPublicPath(pathname: string): boolean {
   return PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));

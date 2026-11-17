@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { requireUserId } from "@/lib/auth/session";
+import { APP_NAME } from "@/lib/config";
+import { signOut } from "../actions";
 import { DisplayNameForm, HatsEditor } from "./SettingsForms";
 
 export const metadata: Metadata = { title: "Settings" };
@@ -55,6 +58,14 @@ export default async function SettingsPage() {
       </section>
 
       <section className="rounded-lg border border-slate-200 bg-white p-4">
+        <h2 className="font-medium">iPhone</h2>
+        <p className="mt-1 text-sm text-slate-600">Add {APP_NAME} to your home screen so it opens like an app.</p>
+        <Link href="/install" className="mt-2 inline-block text-sm text-blue-700 underline">
+          How to install on iPhone
+        </Link>
+      </section>
+
+      <section className="rounded-lg border border-slate-200 bg-white p-4">
         <h2 className="font-medium">Export</h2>
         <p className="mt-1 text-sm text-slate-600">
           Download everything you can see (items, prep steps, done log, goals and check-ins) as a JSON file. The free database plan has no
@@ -64,6 +75,12 @@ export default async function SettingsPage() {
           Download JSON export
         </a>
       </section>
+
+      <form action={signOut}>
+        <button type="submit" className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm text-slate-700 hover:bg-slate-50">
+          Sign out
+        </button>
+      </form>
     </div>
   );
 }

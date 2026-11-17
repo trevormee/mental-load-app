@@ -1,7 +1,8 @@
+import Link from "next/link";
 import { requireUserId } from "@/lib/auth/session";
 import { APP_NAME } from "@/lib/config";
 import { signOut } from "./actions";
-import { NavLinks } from "./NavLinks";
+import { NavLinks, TabBar } from "./NavLinks";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const { userId, supabase } = await requireUserId();
@@ -9,14 +10,24 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   return (
     <div className="min-h-dvh">
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
-          <span className="font-semibold">{APP_NAME}</span>
-          <div className="order-last w-full sm:order-none sm:w-auto sm:flex-1">
+      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur" style={{ paddingTop: "env(safe-area-inset-top)" }}>
+        <div className="mx-auto flex max-w-6xl items-center gap-4 px-4 py-2.5 sm:py-3">
+          <Link href="/calendar" className="font-semibold">
+            {APP_NAME}
+          </Link>
+          <div className="flex-1">
             <NavLinks />
           </div>
-          <div className="ml-auto flex items-center gap-3 text-sm">
-            <span className="hidden text-slate-600 sm:inline">{profile?.display_name}</span>
+          {/* Phones: quick "new item". Larger screens: name + sign out (phones sign out in Settings). */}
+          <Link
+            href="/items/new"
+            aria-label="New item"
+            className="flex size-9 items-center justify-center rounded-full bg-slate-900 text-xl leading-none text-white sm:hidden"
+          >
+            +
+          </Link>
+          <div className="hidden items-center gap-3 text-sm sm:flex">
+            <span className="text-slate-600">{profile?.display_name}</span>
             <form action={signOut}>
               <button type="submit" className="rounded-md px-2 py-1 text-slate-700 hover:bg-slate-100">
                 Sign out
@@ -25,7 +36,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           </div>
         </div>
       </header>
-      <main className="mx-auto max-w-6xl px-4 py-6">{children}</main>
+      <main className="mx-auto max-w-6xl px-4 pt-4 pb-28 sm:py-6" style={{ paddingLeft: "max(1rem, env(safe-area-inset-left))", paddingRight: "max(1rem, env(safe-area-inset-right))" }}>
+        {children}
+      </main>
+      <TabBar />
     </div>
   );
 }

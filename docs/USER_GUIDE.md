@@ -25,13 +25,22 @@ running or stop it with `npm run db:stop`. Your data survives either way.
 
 ---
 
+## iPhone (live site)
+
+1. In **Safari**, open **https://mindclear.app**, then tap **Share → Add to Home Screen → Add**
+   (full guide at mindclear.app/install).
+2. Open MindClear from the home screen, enter your email, and **type the code** from the email.
+   Tapping the email's button would sign in Safari, not the home-screen app.
+3. On phones, use the bottom tabs. **+** (top right) adds an item. Calendar filters live behind
+   **Filters**. Sign out is at the bottom of **Settings**.
+
 ## 1. Sign in
 
-1. On the sign-in page, enter any email and click **Email me a sign-in link**.
+1. On the sign-in page, enter any email and click **Email me a sign-in code**.
 2. Open the local inbox at **http://127.0.0.1:54324** (Mailpit), open the newest email to
    that address, and click its sign-in link.
-3. The link works on **any device**: request it on your laptop and tap it on your phone if
-   you like. Each link works once and expires after an hour.
+3. Either type the **code** from the email, or tap its button (the button works on any device).
+   Each code/link works once and expires after an hour.
 
 The first sign-in for an email creates your **household**, your **profile**, and six
 **hats**: Work, School, Home, Pets, Health, Personal. Home and Pets are *shared* by default;

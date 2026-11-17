@@ -59,6 +59,7 @@ export default function CalendarView({
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ text: string; undo?: OccurrenceChange } | null>(null);
 
@@ -154,11 +155,26 @@ export default function CalendarView({
 
   const toggle = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
   const others = members.filter((m) => m.id !== me);
-  const filtered = filters.hiddenHats.length + filters.hiddenTypes.length > 0 || !filters.showPrep || !filters.showDone || filters.person !== "all";
+  const activeFilters =
+    filters.hiddenHats.length + filters.hiddenTypes.length + Number(!filters.showPrep) + Number(!filters.showDone) + Number(filters.person !== "all");
+  const filtered = activeFilters > 0;
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+      {/* Phones: filters fold behind a button. Larger screens: always shown. */}
+      <div className="flex items-center gap-3 sm:hidden">
+        <button
+          type="button"
+          aria-expanded={filtersOpen}
+          aria-controls="calendar-filters"
+          onClick={() => setFiltersOpen((o) => !o)}
+          className="rounded-full border border-slate-300 bg-white px-3 py-1 text-sm text-slate-700"
+        >
+          Filters{filtered ? ` (${activeFilters})` : ""} {filtersOpen ? "▴" : "▾"}
+        </button>
+        <span className="ml-auto text-xs text-slate-500">{loading ? "Loading…" : ""}</span>
+      </div>
+      <div id="calendar-filters" className={`${filtersOpen ? "flex" : "hidden"} flex-wrap items-center gap-x-3 gap-y-2 sm:flex`}>
         <div className="flex flex-wrap gap-1.5" aria-label="Show hats">
           {hats.map((h) => {
             const on = !filters.hiddenHats.includes(h.id);
@@ -208,7 +224,7 @@ export default function CalendarView({
             Clear filters
           </button>
         )}
-        <span className="ml-auto text-xs text-slate-500" aria-live="polite">
+        <span className="ml-auto hidden text-xs text-slate-500 sm:inline" aria-live="polite">
           {loading ? "Loading…" : ""}
         </span>
       </div>

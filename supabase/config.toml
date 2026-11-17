@@ -246,7 +246,7 @@ otp_expiry = 3600
 # sender_name = "Admin"
 
 [auth.email.template.magic_link]
-subject = "Your MindClear sign-in link"
+subject = "Your MindClear sign-in code"
 content_path = "./supabase/templates/magic_link.html"
 
 # Uncomment to customize email template

@@ -373,6 +373,13 @@ See §6.
 - **Phase 2:** web app manifest, icons (incl. `apple-touch-icon`), standalone display,
   theme color, iPhone safe-area handling, phone-friendly navigation, and an "Add to Home
   Screen" instructions page.
+- *Implemented 2026-11-17:* `app/manifest.ts` (start `/calendar`, standalone), icons generated
+  with `next/og` (`/icon/32|192|512`, `/apple-icon`; public in middleware), `appleWebApp`
+  metadata, `viewport-fit=cover` with safe-area padding, phone bottom tab bar + header "+"
+  (desktop keeps the top nav), calendar filters fold behind a button on phones, public
+  `/install` guide. **Sign in with a code:** a home-screen app has its own cookie jar, so the
+  email also carries `{{ .Token }}` and the login screen accepts it (`verifyOtp` type
+  `email`); the button link still works for browsers.
 - **Phase 3:** service worker; offline read-only cached view of the current week; web push
   notifications (iOS requires the app to be installed to the home screen first, iOS 16.4+).
 

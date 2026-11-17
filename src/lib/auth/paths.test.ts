@@ -2,10 +2,15 @@ import { describe, expect, it } from "vitest";
 import { isPublicPath, safeNextPath } from "./paths";
 
 describe("isPublicPath", () => {
-  it("only login and the auth callback are public", () => {
+  it("only sign-in, auth and install routes are public", () => {
     expect(isPublicPath("/login")).toBe(true);
     expect(isPublicPath("/auth/callback")).toBe(true);
     expect(isPublicPath("/auth/confirm")).toBe(true);
+    expect(isPublicPath("/install")).toBe(true);
+    expect(isPublicPath("/manifest.webmanifest")).toBe(true);
+    expect(isPublicPath("/icon/192")).toBe(true);
+    expect(isPublicPath("/apple-icon")).toBe(true);
+    expect(isPublicPath("/iconography")).toBe(false);
     expect(isPublicPath("/")).toBe(false);
     expect(isPublicPath("/calendar")).toBe(false);
     expect(isPublicPath("/loginx")).toBe(false);

@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { APP_NAME } from "@/lib/config";
 import "./globals.css";
@@ -16,7 +16,18 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: { default: APP_NAME, template: `%s · ${APP_NAME}` },
   applicationName: APP_NAME,
-  description: "Household mental load: calendar, prep steps, newsletters",
+  description: "Your household's calendar, prep steps, done log and goals.",
+  // iPhone "Add to Home Screen": open full-screen with this name.
+  appleWebApp: { capable: true, title: APP_NAME, statusBarStyle: "default" },
+  formatDetection: { telephone: false },
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  // Draw under the iPhone home indicator; layouts pad with env(safe-area-inset-*).
+  viewportFit: "cover",
+  themeColor: "#ffffff",
 };
 
 export default function RootLayout({
