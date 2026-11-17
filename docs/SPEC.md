@@ -607,6 +607,6 @@ ALLOWED_EMAILS=                   # optional sign-in allowlist (comma-separated)
 
 - App name (placeholder: "Mental Load").
 - Sending domain for email: **decided 2026-11-16, buy one (~$10–15/yr)**. Needed in Phase 2
-  for magic-link/invite emails (Resend SMTP), and later for digests. Which domain is TBD.
+  for magic-link/invite emails (Resend SMTP), and later for digests. Domain: **mindclear.app** (Cloudflare).
 - Whether daily email should exist at all, or daily stays in-app only.
 - Goal check-in reminder: newsletter only, or also a push notification?

@@ -68,6 +68,6 @@ Node 24 (`.nvmrc`, installed via nvm). Non-interactive shells must load nvm firs
 - `npm run db:start` / `db:stop` — local Supabase in Docker (skips realtime/storage/edge/analytics to save RAM) (Studio: http://127.0.0.1:54323, Mailpit: :54324)
 - `npm run db:reset` — rebuild local DB from `supabase/migrations/` + `supabase/seed.sql`
 - `npm run db:types` — regenerate `src/lib/db/database.types.ts`
-- `npm run db:push` — apply migrations to the hosted project (once linked)
+- `npm run db:push` — apply migrations to the hosted (linked) project (`--remote`; CLI v3 defaults to local)
 - Never run two `next dev`/`next build` at once in this folder (shared `.next/` gets corrupted).
   If the user's dev server is running, test against it and skip `npm run build`.
