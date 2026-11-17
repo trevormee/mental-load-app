@@ -1,0 +1,20 @@
+<!-- MindClear invite email. Paste this same template into the hosted project:
+     Supabase dashboard → Authentication → Emails → Templates → Invite user.
+     The button verifies via token_hash at /auth/confirm (type=invite). Supabase links expire
+     after an hour, so the email also explains how to sign in later with a code. -->
+<h2 style="font-family: system-ui, sans-serif; color: #0f172a;">You're invited to MindClear</h2>
+<p style="font-family: system-ui, sans-serif; color: #334155;">
+  {{ if .Data.invited_by_name }}{{ .Data.invited_by_name }} invited you{{ else }}You've been invited{{ end }} to share a household on MindClear:
+  a calendar, prep steps, a done log and goals for the two of you.
+</p>
+<p>
+  <a href="{{ .RedirectTo }}&token_hash={{ .TokenHash }}&type=invite"
+     style="display: inline-block; background: #0f172a; color: #ffffff; padding: 10px 18px; border-radius: 6px; font-family: system-ui, sans-serif; text-decoration: none;">
+    Join and sign in
+  </a>
+</p>
+<p style="font-family: system-ui, sans-serif; color: #334155;">
+  The button works for one hour. After that, or to use the iPhone home-screen app, go to
+  <a href="{{ .SiteURL }}">{{ .SiteURL }}</a> and sign in with this email address. You'll get a code.
+</p>
+<p style="font-family: system-ui, sans-serif; color: #64748b; font-size: 13px;">If you weren't expecting this, you can ignore this email.</p>

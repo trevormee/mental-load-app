@@ -19,8 +19,8 @@ export interface TestUser {
 
 const created: { users: string[]; households: Set<string> } = { users: [], households: new Set() };
 
-export async function createUser(name: string): Promise<TestUser> {
-  const email = `${name.toLowerCase()}-${randomUUID()}@test.local`;
+export async function createUser(name: string, fixedEmail?: string): Promise<TestUser> {
+  const email = fixedEmail ?? `${name.toLowerCase()}-${randomUUID()}@test.local`;
   const password = `pw-${randomUUID()}`;
   const db = admin();
   const { data, error } = await db.auth.admin.createUser({

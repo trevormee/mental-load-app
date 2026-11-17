@@ -3,6 +3,9 @@ import Link from "next/link";
 import { requireUserId } from "@/lib/auth/session";
 import { APP_NAME } from "@/lib/config";
 import { signOut } from "../actions";
+import { isPendingInvite } from "@/lib/auth/joined";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { HouseholdMembers, type MemberView } from "./HouseholdMembers";
 import { DisplayNameForm, HatsEditor } from "./SettingsForms";
 
 export const metadata: Metadata = { title: "Settings" };
@@ -12,9 +15,19 @@ export default async function SettingsPage() {
   const [{ data: profile }, { data: household }, { data: members }, { data: hats }] = await Promise.all([
     supabase.from("profiles").select("display_name, email").eq("id", userId).single(),
     supabase.from("households").select("name, timezone").single(),
-    supabase.from("profiles").select("id, display_name").order("display_name"),
+    supabase.from("profiles").select("id, display_name, email").order("display_name"),
     supabase.from("hats").select("id, name, color, default_visibility").order("sort_order"),
   ]);
+
+  // Who was invited but hasn't joined yet (Auth admin API; only my household's members, from RLS above).
+  const admin = createAdminClient();
+  const memberViews: MemberView[] = await Promise.all(
+    (members ?? []).map(async (m) => {
+      const { data } = await admin.auth.admin.getUserById(m.id);
+      return { id: m.id, name: m.display_name, email: m.email, isMe: m.id === userId, pending: data.user ? isPendingInvite(data.user) : false };
+    }),
+  );
+  memberViews.sort((a, b) => Number(b.isMe) - Number(a.isMe) || a.name.localeCompare(b.name));
 
   return (
     <div className="mx-auto max-w-3xl space-y-8">
@@ -39,10 +52,9 @@ export default async function SettingsPage() {
           <dd>{household?.name}</dd>
           <dt className="text-slate-500">Timezone</dt>
           <dd>{household?.timezone}</dd>
-          <dt className="text-slate-500">Members</dt>
-          <dd>{members?.map((m) => m.display_name).join(", ")}</dd>
         </dl>
-        <p className="mt-3 text-xs text-slate-500">Inviting someone to your household comes in Phase 4.</p>
+        <h3 className="mt-4 text-sm font-medium text-slate-700">Members</h3>
+        <HouseholdMembers members={memberViews} />
       </section>
 
       <section className="rounded-lg border border-slate-200 bg-white p-4">

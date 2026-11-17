@@ -362,11 +362,31 @@ that period (weight, savings balance…), not the amount achieved. Progress is c
 
 See §6.
 
-### F9. Sharing (Phase 2)
+### F9. Sharing (Phase 2) ✅ invites done
 
 - Invite by email → magic link → joins household.
 - Per-item visibility toggle; hat-level default visibility setting.
 - Assignment: "assigned to" shown on cards and in newsletters ("Hers: …").
+
+**Implementation notes (Phase 2, step 4, 2026-11-17):**
+- Settings → Household → *Invite someone* (name + email). The server inserts a
+  `household_invites` row through RLS (my household, `invited_by` = me), then calls the Auth
+  admin API `inviteUserByEmail` (service role, `src/lib/supabase/admin.ts`, guarded by
+  `server-only`). That creates the account immediately; the signup trigger sees the pending
+  invite and puts the profile in the inviter's household (no new household/hats) and marks
+  the invite accepted. One pending invite per email (partial unique index).
+- Invite email template: `supabase/templates/invite.html` (button → `/auth/confirm?type=invite`).
+  Supabase links expire after an hour, so the email explains signing in later with a code;
+  invitees can always sign in from the login page because their account exists.
+- "Joined" is tracked by the app (`app_metadata.joined_at`, set on the first real sign-in via
+  `/auth/confirm`, `/auth/callback` or the code form). Supabase sets `last_sign_in_at` when a
+  sign-in email is merely *sent* to an invited user, so it can't be trusted for this.
+- Pending members show *Resend sign-in email* (code + button) and *Cancel invite* (deletes the
+  unused account + invite). Invites are for **new** accounts only; joining an existing account
+  (and removing an active member) is deferred.
+- `ALLOWED_EMAILS` now means "who may *create* an account from the sign-in page"
+  (`shouldCreateUser`); anyone with an account can sign in. Hosted sign-ups stay disabled.
+- Items list shows "for <name>" when an item is assigned.
 
 ### F10. PWA (Phase 2: install basics · Phase 3: offline + push)
 

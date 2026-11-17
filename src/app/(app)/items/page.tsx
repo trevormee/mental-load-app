@@ -159,6 +159,9 @@ export default async function ItemsPage({ searchParams }: { searchParams: Promis
                           <span className="text-xs text-slate-500">{ITEM_TYPE_LABELS[row.type as ItemType]}</span>
                           {row.visibility === "shared" && <span className="text-xs text-slate-500">· Shared</span>}
                           {row.owner_id !== userId && <span className="text-xs text-slate-500">· {nameById.get(row.owner_id)}</span>}
+                          {row.assigned_to && (
+                            <span className="text-xs text-slate-500">· for {row.assigned_to === userId ? "you" : nameById.get(row.assigned_to)}</span>
+                          )}
                         </div>
                         <p className="truncate text-sm text-slate-600">{describeWhen(row)}</p>
                       </div>

@@ -215,9 +215,19 @@ about monthly, since the free database plan has no automatic backups. There's no
 
 ---
 
-## 10. Optional: try it as two people
+## 10. Invite your partner (live site)
 
-Invites come in Phase 4, but you can simulate your fiancée locally:
+1. **Settings → Household → Invite someone**: enter their name and email, then **Send invite**.
+2. They get an email from MindClear. **Join and sign in** works for an hour. After that,
+   they just go to mindclear.app and sign in with their email (they'll get a code).
+3. Until they join, Settings shows *Invited · hasn't joined yet* with **Resend sign-in email**
+   and **Cancel invite**.
+4. Once joined, they see your **shared** items (Home and Pets by default), never your private
+   ones. Shared items can be **assigned** to one of you; the Items list shows "for <name>".
+
+## 11. Local only: try it as two people without invites
+
+For quick local testing you can still put a second account into your household by hand:
 
 1. Open a **private/incognito window** and sign in with a second email (e.g. `her@test.local`);
    the link arrives in Mailpit as before.
@@ -234,7 +244,7 @@ Invites come in Phase 4, but you can simulate your fiancée locally:
    - When she checks something off, you see "Done by …".
    - Her private items stay hidden from you.
 
-This is a local-only shortcut. Don't do it on the real deployment; real invites come later.
+This is a local-only shortcut. On the real site, use **Invite someone** (section 10).
 
 ---
 
@@ -243,7 +253,7 @@ This is a local-only shortcut. Don't do it on the real deployment; real invites 
 - No newsletters (daily/weekly/monthly/yearly). That's Phase 2.
 - No fast-capture text box or AI of any kind (Phase 2), and no syllabus import or template
   packs (Phase 3).
-- No invites, phone install (PWA) or push notifications (Phase 4).
+- No push notifications or offline mode yet (Phase 3).
 - No real emails: sign-in links only appear in the local Mailpit inbox.
 - Local only. It isn't online until we deploy.
 

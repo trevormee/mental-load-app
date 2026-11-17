@@ -1,9 +1,10 @@
 "use server";
 
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { isEmailAllowed } from "@/lib/auth/allowlist";
+import { mayCreateAccount } from "@/lib/auth/allowlist";
+import { markJoined } from "@/lib/auth/joined";
+import { requestOrigin } from "@/lib/auth/origin";
 import { safeNextPath } from "@/lib/auth/paths";
 import { createClient } from "@/lib/supabase/server";
 
@@ -14,26 +15,12 @@ export type LoginState =
 
 const emailSchema = z.email();
 
-/** Origin the browser is using, so the magic link returns to the same host (PKCE cookie lives there). */
-async function requestOrigin(): Promise<string> {
-  const h = await headers();
-  const origin = h.get("origin");
-  if (origin) return origin;
-  const host = h.get("x-forwarded-host") ?? h.get("host");
-  const proto = h.get("x-forwarded-proto") ?? "http";
-  if (host) return `${proto}://${host}`;
-  throw new Error("Cannot determine request origin");
-}
-
 export async function sendMagicLink(_prev: LoginState, formData: FormData): Promise<LoginState> {
   const raw = String(formData.get("email") ?? "").trim();
   const parsed = emailSchema.safeParse(raw);
   if (!parsed.success) return { status: "error", message: "Enter a valid email address.", email: raw };
   const email = parsed.data.toLowerCase();
 
-  if (!isEmailAllowed(email)) {
-    return { status: "error", message: "That email isn't set up for this app.", email };
-  }
 
   const next = safeNextPath(String(formData.get("next") ?? ""));
   const origin = await requestOrigin();
@@ -44,14 +31,18 @@ export async function sendMagicLink(_prev: LoginState, formData: FormData): Prom
       // The email template appends &token_hash=…&type=email; /auth/confirm verifies it, so the
       // link works on any device (no PKCE cookie needed).
       emailRedirectTo: `${origin}/auth/confirm?next=${encodeURIComponent(next)}`,
-      shouldCreateUser: true,
+      // Only allowlisted emails may *create* an account here; everyone else must already have
+      // one (e.g. they were invited). Sign-ups are also disabled in the hosted project.
+      shouldCreateUser: mayCreateAccount(email),
     },
   });
 
   if (error) {
     console.error("signInWithOtp failed", { status: error.status, code: error.code });
-    const message =
-      error.status === 429
+    const noAccount = error.code === "otp_disabled" || error.code === "signup_disabled" || error.status === 422;
+    const message = noAccount
+      ? "There's no MindClear account for that email. Ask someone in your household to invite you."
+      : error.status === 429
         ? "Too many sign-in emails. Wait a minute and try again."
         : "Couldn't send the sign-in email. Try again.";
     return { status: "error", message, email };
@@ -72,7 +63,7 @@ export async function verifyCode(_prev: CodeState, formData: FormData): Promise<
   if (!/^\d{6,10}$/.test(code)) return { status: "error", message: "Enter the code from the email (numbers only)." };
 
   const supabase = await createClient();
-  const { error } = await supabase.auth.verifyOtp({ email, token: code, type: "email" });
+  const { data, error } = await supabase.auth.verifyOtp({ email, token: code, type: "email" });
   if (error) {
     console.error("verifyOtp(code) failed", { status: error.status, code: error.code });
     return {
@@ -80,5 +71,6 @@ export async function verifyCode(_prev: CodeState, formData: FormData): Promise<
       message: error.status === 429 ? "Too many tries. Wait a minute and try again." : "That code didn't work. It may have expired or been used. Check the newest email.",
     };
   }
+  await markJoined(data.user);
   redirect(safeNextPath(String(formData.get("next") ?? "")));
 }

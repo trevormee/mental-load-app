@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { markJoined } from "@/lib/auth/joined";
 import { safeNextPath } from "@/lib/auth/paths";
 import { createClient } from "@/lib/supabase/server";
 
@@ -14,8 +15,11 @@ export async function GET(request: NextRequest) {
 
   if (code) {
     const supabase = await createClient();
-    const { error } = await supabase.auth.exchangeCodeForSession(code);
-    if (!error) return NextResponse.redirect(new URL(next, origin));
+    const { data, error } = await supabase.auth.exchangeCodeForSession(code);
+    if (!error) {
+      await markJoined(data.user);
+      return NextResponse.redirect(new URL(next, origin));
+    }
     console.error("exchangeCodeForSession failed", { status: error.status, code: error.code });
   }
   return NextResponse.redirect(new URL("/login?error=link", origin));

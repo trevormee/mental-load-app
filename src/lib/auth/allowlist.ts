@@ -1,9 +1,10 @@
 /**
- * Optional sign-in allowlist from `ALLOWED_EMAILS` (comma-separated). Unset or empty = anyone.
+ * Optional allowlist from `ALLOWED_EMAILS` (comma-separated): who may *create* an account from
+ * the sign-in page. Unset or empty = anyone (local dev). Anyone who already has an account
+ * (e.g. was invited) can always sign in.
  *
- * This is a convenience check in the login action only; the anon key can still call
- * Supabase Auth directly. The real lock is turning off sign-ups in the hosted project once
- * both accounts exist (Authentication → Sign In / Providers → "Allow new users to sign up").
+ * Defense in depth only: the real lock is "Allow new users to sign up" = off in the hosted
+ * project (Authentication → Sign In / Providers). Invites use the admin API, so they still work.
  */
 export function parseAllowlist(raw: string | undefined): string[] {
   return (raw ?? "")
@@ -16,3 +17,6 @@ export function isEmailAllowed(email: string, raw: string | undefined = process.
   const list = parseAllowlist(raw);
   return list.length === 0 || list.includes(email.trim().toLowerCase());
 }
+
+/** May the sign-in page create a new account for this email? */
+export const mayCreateAccount = (email: string, raw: string | undefined = process.env.ALLOWED_EMAILS) => isEmailAllowed(email, raw);

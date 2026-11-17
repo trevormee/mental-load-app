@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isEmailAllowed, parseAllowlist } from "./allowlist";
+import { isEmailAllowed, mayCreateAccount, parseAllowlist } from "./allowlist";
 
 describe("allowlist", () => {
   it("parses, trims and lowercases", () => {
@@ -12,5 +12,13 @@ describe("allowlist", () => {
   it("when set, only listed emails (case-insensitive)", () => {
     expect(isEmailAllowed("A@X.com", "a@x.com,b@y.com")).toBe(true);
     expect(isEmailAllowed("c@z.com", "a@x.com,b@y.com")).toBe(false);
+  });
+});
+
+describe("mayCreateAccount", () => {
+  it("only allowlisted emails create accounts (others can still sign in if they exist)", () => {
+    expect(mayCreateAccount("me@x.com", "me@x.com")).toBe(true);
+    expect(mayCreateAccount("fiancee@x.com", "me@x.com")).toBe(false);
+    expect(mayCreateAccount("anyone@x.com", "")).toBe(true);
   });
 });
