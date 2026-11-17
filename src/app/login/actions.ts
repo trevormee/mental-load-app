@@ -40,7 +40,9 @@ export async function sendMagicLink(_prev: LoginState, formData: FormData): Prom
   const { error } = await supabase.auth.signInWithOtp({
     email,
     options: {
-      emailRedirectTo: `${origin}/auth/callback?next=${encodeURIComponent(next)}`,
+      // The email template appends &token_hash=…&type=email; /auth/confirm verifies it, so the
+      // link works on any device (no PKCE cookie needed).
+      emailRedirectTo: `${origin}/auth/confirm?next=${encodeURIComponent(next)}`,
       shouldCreateUser: true,
     },
   });

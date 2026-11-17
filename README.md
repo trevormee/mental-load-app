@@ -1,4 +1,6 @@
-# Mental Load
+# MindClear
+
+(Repo/package name: `mental-load`.)
 
 Household "mental load" app. See `docs/SPEC.md` (spec) and `CLAUDE.md` (working rules).
 

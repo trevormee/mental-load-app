@@ -8,7 +8,7 @@ import type { ItemType } from "@/lib/occurrences";
 import { blankValues } from "../editorState";
 import { ItemEditor } from "../ItemEditor";
 
-export const metadata: Metadata = { title: "New item · Mental Load" };
+export const metadata: Metadata = { title: "New item" };
 
 export default async function NewItemPage({
   searchParams,

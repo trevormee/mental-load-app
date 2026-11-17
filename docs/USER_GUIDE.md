@@ -1,6 +1,6 @@
-# Mental Load: Phase 1 walkthrough
+# MindClear: Phase 1 walkthrough
 
-A hands-on tour of everything that works today. It runs **locally on your computer**: nothing
+MindClear (the app's name; the repo is still `mental-load`). A hands-on tour of everything that works today. It runs **locally on your computer**: nothing
 is online yet, no real emails are sent, and there's no AI. Plan on 30–45 minutes.
 
 Keep a scratch list of anything confusing, slow, ugly or missing while you go. That list is
@@ -30,8 +30,8 @@ running or stop it with `npm run db:stop`. Your data survives either way.
 1. On the sign-in page, enter any email and click **Email me a sign-in link**.
 2. Open the local inbox at **http://127.0.0.1:54324** (Mailpit), open the newest email to
    that address, and click its sign-in link.
-3. Open the link **in the same browser** you requested it from, or it will say the link
-   didn't work.
+3. The link works on **any device**: request it on your laptop and tap it on your phone if
+   you like. Each link works once and expires after an hour.
 
 The first sign-in for an email creates your **household**, your **profile**, and six
 **hats**: Work, School, Home, Pets, Health, Personal. Home and Pets are *shared* by default;
@@ -242,7 +242,7 @@ This is a local-only shortcut. Don't do it on the real deployment; real invites 
 
 | Symptom | Fix |
 |---|---|
-| "That sign-in link didn't work" | Request a new one and open it in the same browser. Links are single-use. |
+| "That sign-in link didn't work" | Request a new one. Links are single-use and expire after an hour. |
 | Pages error out / 500 after running things in two terminals | Stop the app (Ctrl+C), run `rm -rf .next`, then `npm run dev` again. |
 | "Port 3000 is in use" | Another `npm run dev` is still running. Close that terminal. |
 | Database errors / can't connect | Make sure Docker Desktop is running, then `npm run db:start`. |

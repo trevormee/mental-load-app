@@ -9,7 +9,7 @@ import { ITEM_TYPES } from "@/lib/items/input";
 import { loadHousehold } from "@/lib/items/queries";
 import CalendarClient from "./CalendarClient";
 
-export const metadata: Metadata = { title: "Calendar · Mental Load" };
+export const metadata: Metadata = { title: "Calendar" };
 
 export default async function CalendarPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;

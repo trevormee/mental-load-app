@@ -485,10 +485,13 @@ Controls:
 ## 9. Security & privacy
 
 - Auth required on every page and API route. RLS on every table (deny by default).
-- Auth (Phase 1): magic link via `signInWithOtp` with PKCE → `/auth/callback` exchanges the
-  code for a cookie session. Middleware refreshes the session and redirects signed-out
-  requests to `/login?next=…` (`next` is sanitized to in-app paths only). The link must be
-  opened in the same browser it was requested from.
+- Auth: magic link via `signInWithOtp`. Since 2026-11-17 the email template links to
+  `/auth/confirm?next=…&token_hash=…&type=email`, which calls `verifyOtp`, so a link
+  requested on one device can be opened on another (e.g. laptop → iPhone Mail). The
+  template is `supabase/templates/magic_link.html` (used locally via `config.toml`; paste the
+  same into the hosted project's Magic Link template). `/auth/callback` (PKCE code) remains
+  for compatibility. Middleware refreshes the session and redirects signed-out requests to
+  `/login?next=…` (`next` is sanitized to in-app paths only).
 - Sign-ups: `ALLOWED_EMAILS` blocks other emails in the login action, but the anon key can
   still call Supabase Auth directly — so after both accounts exist, **disable new sign-ups in
   the hosted Supabase project**.
@@ -605,7 +608,7 @@ ALLOWED_EMAILS=                   # optional sign-in allowlist (comma-separated)
 
 ## 13. Open questions
 
-- App name (placeholder: "Mental Load").
+- App name: **MindClear** (decided 2026-11-17; repo, package and database keep `mental-load`).
 - Sending domain for email: **decided 2026-11-16, buy one (~$10–15/yr)**. Needed in Phase 2
   for magic-link/invite emails (Resend SMTP), and later for digests. Domain: **mindclear.app** (Cloudflare).
 - Whether daily email should exist at all, or daily stays in-app only.

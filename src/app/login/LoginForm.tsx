@@ -11,8 +11,8 @@ export function LoginForm({ next }: { next: string }) {
       <div role="status" className="rounded-lg border border-green-200 bg-green-50 p-4 text-sm text-green-900">
         <p className="font-medium">Check your email</p>
         <p className="mt-1">
-          We sent a sign-in link to <span className="font-medium">{state.email}</span>. Open it in this
-          browser to finish signing in.
+          We sent a sign-in link to <span className="font-medium">{state.email}</span>. Open it on any device
+          (this one, or your phone) to sign in there.
         </p>
       </div>
     );

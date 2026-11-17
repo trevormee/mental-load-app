@@ -16,7 +16,7 @@ export async function GET() {
     return new NextResponse(JSON.stringify(file, null, 2), {
       headers: {
         "Content-Type": "application/json; charset=utf-8",
-        "Content-Disposition": `attachment; filename="mental-load-export-${todayInTz(HOUSEHOLD_TZ)}.json"`,
+        "Content-Disposition": `attachment; filename="mindclear-export-${todayInTz(HOUSEHOLD_TZ)}.json"`,
         "Cache-Control": "private, no-store",
       },
     });

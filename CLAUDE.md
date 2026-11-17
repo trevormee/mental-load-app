@@ -1,4 +1,4 @@
-# CLAUDE.md — Mental Load app
+# CLAUDE.md — MindClear (repo: mental-load)
 
 ## What this project is
 A household "mental load" app for two people: built-in calendar, five item types

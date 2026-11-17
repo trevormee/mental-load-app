@@ -9,7 +9,7 @@ import { loadHousehold } from "@/lib/items/queries";
 import { formatInTimeZone } from "date-fns-tz";
 import { UndoCompletionButton } from "./UndoCompletionButton";
 
-export const metadata: Metadata = { title: "Done · Mental Load" };
+export const metadata: Metadata = { title: "Done" };
 
 type Search = { month?: string; hat?: string; who?: string };
 

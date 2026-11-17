@@ -5,6 +5,7 @@ describe("isPublicPath", () => {
   it("only login and the auth callback are public", () => {
     expect(isPublicPath("/login")).toBe(true);
     expect(isPublicPath("/auth/callback")).toBe(true);
+    expect(isPublicPath("/auth/confirm")).toBe(true);
     expect(isPublicPath("/")).toBe(false);
     expect(isPublicPath("/calendar")).toBe(false);
     expect(isPublicPath("/loginx")).toBe(false);

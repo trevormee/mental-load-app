@@ -9,7 +9,7 @@ import { DATED_TYPES, ITEM_TYPES, ITEM_TYPE_LABELS } from "@/lib/items/input";
 import { loadHousehold } from "@/lib/items/queries";
 import { expandItem, type ItemType } from "@/lib/occurrences";
 
-export const metadata: Metadata = { title: "Items · Mental Load" };
+export const metadata: Metadata = { title: "Items" };
 
 type Search = { hat?: string; type?: string; archived?: string };
 

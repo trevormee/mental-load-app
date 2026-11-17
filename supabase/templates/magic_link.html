@@ -1,0 +1,12 @@
+<!-- MindClear magic-link email. Paste this same template into the hosted project:
+     Supabase dashboard → Authentication → Emails → Templates → Magic Link.
+     The link verifies via token_hash at /auth/confirm, so it works on any device/browser. -->
+<h2 style="font-family: system-ui, sans-serif; color: #0f172a;">Sign in to MindClear</h2>
+<p style="font-family: system-ui, sans-serif; color: #334155;">Tap the button to sign in. The link works once and expires in an hour.</p>
+<p>
+  <a href="{{ .RedirectTo }}&token_hash={{ .TokenHash }}&type=email"
+     style="display: inline-block; background: #0f172a; color: #ffffff; padding: 10px 18px; border-radius: 6px; font-family: system-ui, sans-serif; text-decoration: none;">
+    Sign in to MindClear
+  </a>
+</p>
+<p style="font-family: system-ui, sans-serif; color: #64748b; font-size: 13px;">If you didn't ask to sign in, you can ignore this email.</p>

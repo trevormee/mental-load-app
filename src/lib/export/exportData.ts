@@ -24,7 +24,7 @@ export const EXPORT_TABLES = [
 export type ExportTable = (typeof EXPORT_TABLES)[number];
 
 export interface ExportFile {
-  app: "mental-load";
+  app: "mindclear";
   version: number;
   exportedAt: string;
   exportedBy: string;
@@ -53,5 +53,5 @@ export async function buildExport(supabase: Supabase, userId: string, now = new 
   const results = await Promise.all(EXPORT_TABLES.map((t) => readAll(supabase, t)));
   const data = Object.fromEntries(EXPORT_TABLES.map((t, i) => [t, results[i]!])) as Record<ExportTable, unknown[]>;
   const counts = Object.fromEntries(EXPORT_TABLES.map((t) => [t, data[t].length])) as Record<ExportTable, number>;
-  return { app: "mental-load", version: EXPORT_VERSION, exportedAt: now.toISOString(), exportedBy: userId, counts, data };
+  return { app: "mindclear", version: EXPORT_VERSION, exportedAt: now.toISOString(), exportedBy: userId, counts, data };
 }

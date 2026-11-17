@@ -6,7 +6,7 @@ import { todayInTz } from "@/lib/dates/isoDate";
 import { loadHousehold } from "@/lib/items/queries";
 import { GoalCard } from "./GoalCard";
 
-export const metadata: Metadata = { title: "Goals · Mental Load" };
+export const metadata: Metadata = { title: "Goals" };
 
 export default async function GoalsPage() {
   const { supabase } = await requireUserId();

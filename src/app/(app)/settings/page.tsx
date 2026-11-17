@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { requireUserId } from "@/lib/auth/session";
 import { DisplayNameForm, HatsEditor } from "./SettingsForms";
 
-export const metadata: Metadata = { title: "Settings · Mental Load" };
+export const metadata: Metadata = { title: "Settings" };
 
 export default async function SettingsPage() {
   const { userId, supabase } = await requireUserId();

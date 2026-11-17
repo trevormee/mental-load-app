@@ -7,7 +7,7 @@ import { loadHousehold, loadItem } from "@/lib/items/queries";
 import { valuesFromRow } from "../../editorState";
 import { ItemEditor } from "../../ItemEditor";
 
-export const metadata: Metadata = { title: "Edit item · Mental Load" };
+export const metadata: Metadata = { title: "Edit item" };
 
 export default async function EditItemPage({
   params,
