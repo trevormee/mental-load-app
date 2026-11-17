@@ -403,7 +403,7 @@ See §6.
 - **Phase 3:** service worker; offline read-only cached view of the current week; web push
   notifications (iOS requires the app to be installed to the home screen first, iOS 16.4+).
 
-### F11. Review views (Phase 2)
+### F11. Review views (Phase 2) ✅
 
 Decision 2026-11-16: the deterministic newsletter content ships first as an **in-app Review
 page** you open on your own schedule (Sunday for the week, the 1st for the month, …). No
@@ -426,6 +426,23 @@ editions (Phase 3) and AI summaries (Phase 5) reuse it unchanged.
   repeating items instead of listing every one.
 - Check-off works directly from the review. Respects visibility (per user) and the same
   hat/person filters as the calendar.
+
+**Implemented 2026-11-17** (`src/lib/review/periods.ts`, `build.ts`, page `/review`, tested):
+- The page opens on the period that fits the day: Jan 1 → Year, quarter start → Quarter,
+  1st → Month, Sunday → Week, else Today. ← / → for aligned periods; rolling periods have
+  none.
+- Reuses the calendar loader, so skips, moves, privacy and done state match the calendar.
+- **Needs attention** appears only when the period includes today (not on past or future
+  periods). Repeating items collapse to their latest miss ("+N earlier missed").
+- **Short periods** (Today, Week): *Start now* (prep) + *Day by day* (every main occurrence).
+  **Long periods** (> 14 days): *Start now* and *Deadlines* / *Events* grouped by week (prep
+  for repeating items left out), *Repeating* summarized (count, done, next date),
+  *Heavy weeks* (≥ 8 things, ≥ 3 deadlines, or a multi-day event overlapping ≥ 2 other
+  events/deadlines).
+- *Looking back* covers completions in the previous equal period (count, by hat, latest 8).
+  *Goal check-ins due* shows on current periods.
+- Show: Everyone / Mine / <partner>'s / Shared (same rules as the calendar).
+- "Review" is the first tab; the app still opens on Calendar.
 
 ---
 

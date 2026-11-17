@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-type IconName = "calendar" | "items" | "done" | "goals" | "settings";
+type IconName = "review" | "calendar" | "items" | "done" | "goals" | "settings";
 
 const LINKS: { href: string; label: string; icon: IconName }[] = [
+  { href: "/review", label: "Review", icon: "review" },
   { href: "/calendar", label: "Calendar", icon: "calendar" },
   { href: "/items", label: "Items", icon: "items" },
   { href: "/done", label: "Done", icon: "done" },
@@ -18,6 +19,13 @@ const isActive = (pathname: string, href: string) => pathname === href || pathna
 function Icon({ name }: { name: IconName }) {
   const common = { width: 22, height: 22, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true };
   switch (name) {
+    case "review":
+      return (
+        <svg {...common}>
+          <rect x="4.5" y="3.5" width="15" height="17" rx="2" />
+          <path d="M8 8h8M8 12h8M8 16h5" />
+        </svg>
+      );
     case "calendar":
       return (
         <svg {...common}>
@@ -99,7 +107,7 @@ export function TabBar() {
               <Link
                 href={href}
                 aria-current={active ? "page" : undefined}
-                className={`flex flex-col items-center gap-0.5 py-2 text-[11px] ${active ? "font-medium text-slate-900" : "text-slate-500"}`}
+                className={`flex flex-col items-center gap-0.5 py-2 text-[10.5px] ${active ? "font-medium text-slate-900" : "text-slate-500"}`}
               >
                 <Icon name={icon} />
                 {label}

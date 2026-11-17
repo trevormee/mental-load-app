@@ -215,6 +215,22 @@ about monthly, since the free database plan has no automatic backups. There's no
 
 ---
 
+## Review (your weekly/monthly check-in)
+
+Tap **Review**. It opens on the period that fits the day: **Week** on Sundays, **Month** on
+the 1st, **Quarter** and **Year** at their starts, otherwise **Today**. Switch with the chips:
+Today · Week · Month · Quarter · Year · Next 30/60/90 days. ← / → step through weeks, months,
+etc.
+
+- **Needs attention:** missed things from the last 30 days (repeating items show just the
+  latest, with "+N earlier missed").
+- **Start now:** prep steps in the period.
+- **Day by day** (Today/Week), or **Deadlines / Events by week + Repeating summary + Heavy
+  weeks** (longer periods).
+- **Looking back:** what got done in the previous period.
+- **✓ Mark done** works right there. **Show** switches between Everyone, Mine, your partner's,
+  and Shared.
+
 ## 10. Invite your partner (live site)
 
 1. **Settings → Household → Invite someone**: enter their name and email, then **Send invite**.
