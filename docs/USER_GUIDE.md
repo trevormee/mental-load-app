@@ -241,7 +241,7 @@ etc.
 4. Once joined, they see your **shared** items (Home and Pets by default), never your private
    ones. Shared items can be **assigned** to one of you; the Items list shows "for <name>".
 
-## 11. Local only: try it as two people without invites
+## 11. Local only: try it as 2 people without invites
 
 For quick local testing you can still put a second account into your household by hand:
 
