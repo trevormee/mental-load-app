@@ -21,6 +21,7 @@ function revalidate(itemId: string) {
   revalidatePath(`/items/${itemId}`);
   revalidatePath("/items");
   revalidatePath("/calendar");
+  revalidatePath("/review");
   revalidatePath("/done");
 }
 

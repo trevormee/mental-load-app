@@ -442,7 +442,8 @@ editions (Phase 3) and AI summaries (Phase 5) reuse it unchanged.
 - *Looking back* covers completions in the previous equal period (count, by hat, latest 8).
   *Goal check-ins due* shows on current periods.
 - Show: Everyone / Mine / <partner>'s / Shared (same rules as the calendar).
-- "Review" is the first tab; the app still opens on Calendar.
+- "Review" is the first tab and the **home page** (decided 2026-11-17): sign-in, `/`, the logo
+  and the home-screen icon (`start_url`) all open Review.
 
 ---
 

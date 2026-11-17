@@ -18,7 +18,7 @@ export default function InstallPage() {
   return (
     <main className="mx-auto max-w-xl space-y-6 px-4 py-8" style={{ paddingTop: "max(2rem, env(safe-area-inset-top))" }}>
       <div>
-        <Link href="/calendar" className="text-sm text-slate-600 hover:underline">
+        <Link href="/" className="text-sm text-slate-600 hover:underline">
           ← {APP_NAME}
         </Link>
         <h1 className="mt-2 text-2xl font-semibold">Install {APP_NAME} on your iPhone</h1>

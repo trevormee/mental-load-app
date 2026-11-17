@@ -104,6 +104,7 @@ export async function saveItem(_prev: SaveItemState, formData: FormData): Promis
 
   revalidatePath("/items");
   revalidatePath("/calendar");
+  revalidatePath("/review");
   redirect(`/items/${itemId}`);
 }
 
@@ -114,6 +115,7 @@ export async function setItemArchived(id: string, archived: boolean): Promise<vo
   revalidatePath("/items");
   revalidatePath(`/items/${id}`);
   revalidatePath("/calendar");
+  revalidatePath("/review");
 }
 
 export type DeleteItemState = { status: "idle" } | { status: "error"; message: string };
@@ -125,5 +127,6 @@ export async function deleteItem(id: string, _prev: DeleteItemState): Promise<De
   if (!data.length) return { status: "error", message: "Only the person who created this item can delete it." };
   revalidatePath("/items");
   revalidatePath("/calendar");
+  revalidatePath("/review");
   redirect("/items");
 }

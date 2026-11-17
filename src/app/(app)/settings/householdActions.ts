@@ -5,6 +5,7 @@ import { createClient as createPlainClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { requireUserId } from "@/lib/auth/session";
 import { isPendingInvite } from "@/lib/auth/joined";
+import { DEFAULT_AFTER_LOGIN } from "@/lib/auth/paths";
 import { requestOrigin } from "@/lib/auth/origin";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { supabaseAnonKey, supabaseUrl } from "@/lib/supabase/env";
@@ -60,7 +61,7 @@ export async function inviteMember(input: { name: string; email: string }): Prom
 
   const origin = await requestOrigin();
   const { error } = await admin.auth.admin.inviteUserByEmail(email, {
-    redirectTo: `${origin}/auth/confirm?next=${encodeURIComponent("/calendar")}`,
+    redirectTo: `${origin}/auth/confirm?next=${encodeURIComponent(DEFAULT_AFTER_LOGIN)}`,
     data: { display_name: name || undefined, invited_by_name: profile.display_name },
   });
   if (error) {
@@ -94,7 +95,7 @@ export async function resendInvite(memberId: string): Promise<HouseholdResult> {
   const origin = await requestOrigin();
   const { error } = await anon.auth.signInWithOtp({
     email: found.member.email,
-    options: { shouldCreateUser: false, emailRedirectTo: `${origin}/auth/confirm?next=${encodeURIComponent("/calendar")}` },
+    options: { shouldCreateUser: false, emailRedirectTo: `${origin}/auth/confirm?next=${encodeURIComponent(DEFAULT_AFTER_LOGIN)}` },
   });
   if (error) {
     console.error("resend failed", { status: error.status, code: error.code });

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { DEFAULT_AFTER_LOGIN } from "@/lib/auth/paths";
 import { requireUserId } from "@/lib/auth/session";
 import { APP_NAME } from "@/lib/config";
 import { signOut } from "./actions";
@@ -12,7 +13,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     <div className="min-h-dvh">
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur" style={{ paddingTop: "env(safe-area-inset-top)" }}>
         <div className="mx-auto flex max-w-6xl items-center gap-4 px-4 py-2.5 sm:py-3">
-          <Link href="/calendar" className="font-semibold">
+          <Link href={DEFAULT_AFTER_LOGIN} className="font-semibold">
             {APP_NAME}
           </Link>
           <div className="flex-1">

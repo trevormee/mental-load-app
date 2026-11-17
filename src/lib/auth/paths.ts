@@ -14,7 +14,8 @@ export function isPublicPath(pathname: string): boolean {
   return PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 }
 
-export const DEFAULT_AFTER_LOGIN = "/calendar";
+/** Home: where sign-in, the app root and the home-screen icon land. */
+export const DEFAULT_AFTER_LOGIN = "/review";
 
 /**
  * Sanitizes a post-login redirect target so it can only point inside this app

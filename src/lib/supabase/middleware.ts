@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import type { Database } from "@/lib/db/database.types";
-import { isPublicPath } from "@/lib/auth/paths";
+import { DEFAULT_AFTER_LOGIN, isPublicPath } from "@/lib/auth/paths";
 import { supabaseAnonKey, supabaseUrl } from "./env";
 
 /**
@@ -41,7 +41,7 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
   }
   if (signedIn && pathname === "/login") {
     const url = request.nextUrl.clone();
-    url.pathname = "/calendar";
+    url.pathname = DEFAULT_AFTER_LOGIN;
     url.search = "";
     return copyCookies(response, NextResponse.redirect(url));
   }

@@ -33,6 +33,7 @@ async function loadRepeating(supabase: Supabase, itemId: string, occurrenceDate:
 function done(itemId: string): OccurrenceResult {
   revalidatePath(`/items/${itemId}`);
   revalidatePath("/calendar");
+  revalidatePath("/review");
   return { ok: true };
 }
 

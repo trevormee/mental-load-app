@@ -118,7 +118,7 @@ someday task into a dated one.
 
 ## 5. Calendar
 
-Click **Calendar** (it's also the home page).
+Click **Calendar**.
 
 - **Views:** **Month / Week / Day / Agenda**. On a phone-sized window it opens in Agenda.
 - **Arrows** move through time; **Today** jumps back.
@@ -217,7 +217,7 @@ about monthly, since the free database plan has no automatic backups. There's no
 
 ## Review (your weekly/monthly check-in)
 
-Tap **Review**. It opens on the period that fits the day: **Week** on Sundays, **Month** on
+**Review is MindClear's home page.** It opens on the period that fits the day: **Week** on Sundays, **Month** on
 the 1st, **Quarter** and **Year** at their starts, otherwise **Today**. Switch with the chips:
 Today · Week · Month · Quarter · Year · Next 30/60/90 days. ← / → step through weeks, months,
 etc.
