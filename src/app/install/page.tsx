@@ -40,7 +40,11 @@ export default function InstallPage() {
         </li>
         <li className="rounded-lg border border-slate-200 bg-white p-4">
           <p className="font-medium">3. Tap &ldquo;Add to Home Screen&rdquo;</p>
-          <p className="mt-1 text-sm text-slate-600">Scroll down the share sheet if you don&apos;t see it. Keep the name &ldquo;{APP_NAME}&rdquo; and tap <span className="font-medium">Add</span>.</p>
+          <p className="mt-1 text-sm text-slate-600">
+            Scroll down the share sheet if you don&apos;t see it. Keep the name &ldquo;{APP_NAME}&rdquo;. If you see{" "}
+            <span className="font-medium">Open as Web App</span>, leave it <span className="font-medium">on</span> (full-screen, and needed for reminders
+            later). Then tap <span className="font-medium">Add</span>.
+          </p>
         </li>
         <li className="rounded-lg border border-slate-200 bg-white p-4">
           <p className="font-medium">4. Open it from the home screen and sign in with the code</p>

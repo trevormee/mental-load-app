@@ -27,8 +27,8 @@ running or stop it with `npm run db:stop`. Your data survives either way.
 
 ## iPhone (live site)
 
-1. In **Safari**, open **https://mindclear.app**, then tap **Share → Add to Home Screen → Add**
-   (full guide at mindclear.app/install).
+1. In **Safari**, open **https://mindclear.app**, then tap **Share → Add to Home Screen**. Leave
+   **Open as Web App** on (if shown), then tap **Add** (full guide at mindclear.app/install).
 2. Open MindClear from the home screen, enter your email, and **type the code** from the email.
    Tapping the email's button would sign in Safari, not the home-screen app.
 3. On phones, use the bottom tabs. **+** (top right) adds an item. Calendar filters live behind
