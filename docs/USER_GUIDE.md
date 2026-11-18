@@ -1,6 +1,6 @@
 # MindClear user guide
 
-MindClear (the repo is still called `mental-load`) is live at **https://mindclear.app**. This
+MindClear is live at **https://mindclear.app**. This
 guide covers everything that works today: Phase 1 plus Phase 2 (online, iPhone, invites,
 Review). There's no AI. A section at the end covers running a local copy for development.
 
