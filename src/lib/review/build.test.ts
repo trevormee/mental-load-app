@@ -85,6 +85,33 @@ describe("buildReview — done handling", () => {
   });
 });
 
+describe("buildReview — info-only items (holidays)", () => {
+  const holiday = item({ id: "veterans", startDate: "2026-11-11" });
+  const thanksgiving = item({ id: "thanksgiving", type: "recurring", startDate: "2026-11-26", rrule: "FREQ=YEARLY;BYMONTH=11;BYDAY=4TH" });
+  const prep: PrepStep[] = [{ id: "turkey", itemId: "thanksgiving", title: "Order turkey", offsetDays: 14 }]; // Nov 12
+  const all = [holiday, thanksgiving];
+  const infos = new Map(all.map((i) => [i.id, { ...info(i), infoOnly: true }]));
+  const range = reviewRange("month", TODAY);
+  const { occurrences, prep: p } = expandAll(all, [], prep, range, TZ);
+  const list = buildEntries(occurrences, p, infos);
+
+  it("main occurrences are info-only; prep steps are not", () => {
+    expect(list.find((e) => e.itemId === "veterans")?.infoOnly).toBe(true);
+    expect(list.find((e) => e.kind === "prep")?.infoOnly).toBe(false);
+  });
+
+  it("a past info-only date is never 'needs attention', but its missed prep step is", () => {
+    const r = buildReview(list, range, TODAY);
+    expect(r.needsAttention.map((x) => x.title)).toEqual(["Prep: Order turkey (thanksgiving)"]);
+  });
+
+  it("info-only dates don't make a week heavy", () => {
+    const rows = list.map(toRow).map((r) => ({ ...r, infoOnly: true, kind: "occurrence" as const, itemType: "deadline" as const }));
+    const many = [...rows, ...rows, ...rows, ...rows].map((r, i) => ({ ...r, key: `${r.key}${i}`, date: "2026-11-24", endDate: "2026-11-24" }));
+    expect(heavyWeeks(many, { start: "2026-11-22", end: "2026-11-28" })).toEqual([]);
+  });
+});
+
 describe("buildReview — next 30 days (long)", () => {
   const { list, range } = entries("next30");
   const r = buildReview(list, range, TODAY);
@@ -120,7 +147,7 @@ describe("heavyWeeks", () => {
     toRow({
       id: `o:${id}`, kind: "occurrence", itemId: id, occurrenceDate: start, title: id, itemTitle: id, repeats: false,
       start, end: addDays(end ?? start, 1), allDay: true, itemType: type, hatId: "h", ownerId: "me", assignedTo: null,
-      visibility: "shared", moved: false, prepStepId: null, done: false, doneBy: null,
+      visibility: "shared", moved: false, prepStepId: null, done: false, doneBy: null, infoOnly: false,
     });
 
   it("flags many items, 3+ deadlines, and a trip overlapping 2+ events/deadlines", () => {

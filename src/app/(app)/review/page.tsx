@@ -102,7 +102,7 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
     ].filter(Boolean);
     return (
       <li className="flex flex-wrap items-start gap-x-3 gap-y-1 py-2">
-        {hat && <HatDot color={hat.color} className="mt-1.5" />}
+        {hat && <HatDot hat={hat} className="mt-1.5" />}
         <div className="min-w-0 flex-1">
           <Link href={`/items/${r.itemId}`} className={`break-words hover:underline ${r.kind === "prep" ? "italic" : "font-medium"} ${r.done ? "text-slate-400 line-through" : ""}`}>
             {r.title}
@@ -113,6 +113,7 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
           target={{ itemId: r.itemId, occurrenceDate: r.occurrenceDate, prepStepId: r.prepStepId }}
           done={r.done}
           doneByName={nameOf(r.doneBy)}
+          infoOnly={r.infoOnly}
           size="sm"
         />
       </li>
@@ -264,7 +265,7 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
               const hat = hatById.get(s.hatId);
               return (
                 <li key={s.itemId} className="flex flex-wrap items-center gap-x-3 py-2">
-                  {hat && <HatDot color={hat.color} />}
+                  {hat && <HatDot hat={hat} />}
                   <Link href={`/items/${s.itemId}`} className="font-medium hover:underline">
                     {s.title}
                   </Link>

@@ -2,6 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { HatDot } from "@/components/HatChip";
+import { DEFAULT_HAT_COLOR, HAT_COLORS, HAT_EMOJI, paletteName } from "@/lib/hats/appearance";
 import { deleteHat, saveHat, updateDisplayName, type SettingsResult } from "./actions";
 
 const input = "rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm";
@@ -62,56 +64,159 @@ export interface HatValue {
   id?: string;
   name: string;
   color: string;
+  icon: string | null;
+  showColor: boolean;
+  infoOnly: boolean;
   defaultVisibility: "private" | "shared";
+}
+
+const sameHat = (a: HatValue, b: HatValue) =>
+  a.name === b.name &&
+  a.color.toLowerCase() === b.color.toLowerCase() &&
+  a.icon === b.icon &&
+  a.showColor === b.showColor &&
+  a.infoOnly === b.infoOnly &&
+  a.defaultVisibility === b.defaultVisibility;
+
+/** Color swatches (10 base colors + custom) and an emoji grid. */
+function HatLookPicker({ v, onChange }: { v: HatValue; onChange: (patch: Partial<HatValue>) => void }) {
+  const custom = paletteName(v.color) === null;
+  const swatch = "size-7 rounded-full border-2 outline-offset-2 focus-visible:outline-2 focus-visible:outline-slate-900";
+  return (
+    <div className="mt-2 space-y-3 rounded-md border border-slate-200 bg-slate-50 p-3">
+      <fieldset>
+        <legend className="text-xs font-medium text-slate-600">Color</legend>
+        <div className="mt-1.5 flex flex-wrap items-center gap-2">
+          {HAT_COLORS.map((c) => {
+            const on = c.hex === v.color.toLowerCase();
+            return (
+              <button
+                key={c.hex}
+                type="button"
+                title={c.name}
+                aria-label={c.name}
+                aria-pressed={on}
+                onClick={() => onChange({ color: c.hex })}
+                className={`${swatch} ${on ? "border-slate-900" : "border-transparent"}`}
+                style={{ backgroundColor: c.hex }}
+              />
+            );
+          })}
+          <label
+            title="Custom color"
+            className={`${swatch} relative cursor-pointer overflow-hidden ${custom ? "border-slate-900" : "border-transparent"}`}
+            style={{ background: custom ? v.color : "conic-gradient(#dc2626, #d97706, #16a34a, #0891b2, #2563eb, #7c3aed, #db2777, #dc2626)" }}
+          >
+            <span className="sr-only">Custom color</span>
+            <input type="color" className="absolute inset-0 cursor-pointer opacity-0" value={v.color} onChange={(e) => onChange({ color: e.target.value })} />
+          </label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend className="text-xs font-medium text-slate-600">Icon (optional)</legend>
+        <div className="mt-1.5 space-y-1.5">
+          <button
+            type="button"
+            aria-pressed={v.icon === null}
+            onClick={() => onChange({ icon: null })}
+            className={`rounded-md border px-2 py-1 text-xs ${v.icon === null ? "border-slate-900 bg-white text-slate-900" : "border-slate-300 bg-white text-slate-600"}`}
+          >
+            No icon (color dot)
+          </button>
+          {HAT_EMOJI.map((g) => (
+            <div key={g.group} className="flex flex-wrap items-center gap-1" role="group" aria-label={g.group}>
+              {g.emoji.map((e) => (
+                <button
+                  key={e}
+                  type="button"
+                  aria-label={`Icon ${e}`}
+                  aria-pressed={v.icon === e}
+                  onClick={() => onChange({ icon: e })}
+                  className={`flex size-8 items-center justify-center rounded-md border text-lg leading-none ${v.icon === e ? "border-slate-900 bg-white" : "border-transparent hover:bg-white"}`}
+                >
+                  {e}
+                </button>
+              ))}
+            </div>
+          ))}
+        </div>
+      </fieldset>
+
+      {v.icon && (
+        <label className="flex items-center gap-2 text-sm text-slate-700">
+          <input type="checkbox" checked={v.showColor} onChange={(e) => onChange({ showColor: e.target.checked })} />
+          Show the color behind the icon
+        </label>
+      )}
+    </div>
+  );
 }
 
 function HatRow({ hat, isNew = false, onDone }: { hat: HatValue; isNew?: boolean; onDone?: () => void }) {
   const [v, setV] = useState(hat);
+  const [lookOpen, setLookOpen] = useState(isNew);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const { pending, message, run } = useAction();
-  const dirty = isNew || v.name !== hat.name || v.color !== hat.color || v.defaultVisibility !== hat.defaultVisibility;
+  const dirty = isNew || !sameHat(v, hat);
 
   return (
     <li className="py-2">
       <form
-        className="flex flex-wrap items-center gap-2"
         aria-label={isNew ? "New hat" : `Hat ${hat.name}`}
         onSubmit={(e) => {
           e.preventDefault();
           run(() => saveHat(v), isNew ? "Added" : "Saved", onDone);
         }}
       >
-        <input type="color" aria-label="Color" className="h-8 w-10 cursor-pointer rounded border border-slate-300 bg-white p-0.5" value={v.color} onChange={(e) => setV({ ...v, color: e.target.value })} />
-        <input aria-label="Hat name" className={`${input} w-40`} value={v.name} maxLength={30} placeholder="e.g. Wedding" onChange={(e) => setV({ ...v, name: e.target.value })} required />
-        <select aria-label="Default visibility" className={input} value={v.defaultVisibility} onChange={(e) => setV({ ...v, defaultVisibility: e.target.value as "private" | "shared" })}>
-          <option value="private">Private by default</option>
-          <option value="shared">Shared by default</option>
-        </select>
-        <button type="submit" disabled={pending || !dirty} className={primary}>
-          {pending ? "Saving…" : isNew ? "Add hat" : "Save"}
-        </button>
-        {isNew && onDone && (
-          <button type="button" className={btn} onClick={onDone}>
-            Cancel
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            aria-expanded={lookOpen}
+            aria-label="Color and icon"
+            title="Color and icon"
+            onClick={() => setLookOpen((o) => !o)}
+            className="flex h-8 items-center gap-1.5 rounded-md border border-slate-300 bg-white px-2 text-xs text-slate-600 hover:bg-slate-50"
+          >
+            <HatDot hat={v} />
+            <span aria-hidden>{lookOpen ? "▴" : "▾"}</span>
           </button>
-        )}
-        {!isNew && !confirmDelete && (
-          <button type="button" className="text-sm text-slate-500 underline hover:text-red-700" onClick={() => setConfirmDelete(true)}>
-            Delete
+          <input aria-label="Hat name" className={`${input} w-40`} value={v.name} maxLength={30} placeholder="e.g. Holidays" onChange={(e) => setV({ ...v, name: e.target.value })} required />
+          <select aria-label="Default visibility" className={input} value={v.defaultVisibility} onChange={(e) => setV({ ...v, defaultVisibility: e.target.value as "private" | "shared" })}>
+            <option value="private">Private by default</option>
+            <option value="shared">Shared by default</option>
+          </select>
+          <label className="inline-flex items-center gap-1.5 text-sm text-slate-700" title="For dates like holidays: shown on the calendar and in Review, but there's nothing to mark done">
+            <input type="checkbox" checked={v.infoOnly} onChange={(e) => setV({ ...v, infoOnly: e.target.checked })} />
+            Info only
+          </label>
+          <button type="submit" disabled={pending || !dirty} className={primary}>
+            {pending ? "Saving…" : isNew ? "Add hat" : "Save"}
           </button>
-        )}
-        {!isNew && confirmDelete && (
-          <span className="inline-flex items-center gap-2 text-sm">
-            Delete “{hat.name}”?
-            <button type="button" disabled={pending} className="rounded-md bg-red-700 px-2 py-1 text-white disabled:opacity-60" onClick={() => run(() => deleteHat(hat.id!), "Deleted")}>
-              Yes
+          {isNew && onDone && (
+            <button type="button" className={btn} onClick={onDone}>
+              Cancel
             </button>
-            <button type="button" className={btn} onClick={() => setConfirmDelete(false)}>
-              No
+          )}
+          {!isNew && !confirmDelete && (
+            <button type="button" className="text-sm text-slate-500 underline hover:text-red-700" onClick={() => setConfirmDelete(true)}>
+              Delete
             </button>
-          </span>
-        )}
-        <Message m={message} />
+          )}
+          {!isNew && confirmDelete && (
+            <span className="inline-flex items-center gap-2 text-sm">
+              Delete “{hat.name}”?
+              <button type="button" disabled={pending} className="rounded-md bg-red-700 px-2 py-1 text-white disabled:opacity-60" onClick={() => run(() => deleteHat(hat.id!), "Deleted")}>
+                Yes
+              </button>
+              <button type="button" className={btn} onClick={() => setConfirmDelete(false)}>
+                No
+              </button>
+            </span>
+          )}
+          <Message m={message} />
+        </div>
+        {lookOpen && <HatLookPicker v={v} onChange={(patch) => setV((prev) => ({ ...prev, ...patch }))} />}
       </form>
     </li>
   );
@@ -123,9 +228,9 @@ export function HatsEditor({ hats }: { hats: HatValue[] }) {
     <div>
       <ul className="divide-y divide-slate-100">
         {hats.map((h) => (
-          <HatRow key={`${h.id}:${h.name}:${h.color}:${h.defaultVisibility}`} hat={h} />
+          <HatRow key={`${h.id}:${h.name}:${h.color}:${h.icon}:${h.showColor}:${h.infoOnly}:${h.defaultVisibility}`} hat={h} />
         ))}
-        {adding && <HatRow hat={{ name: "", color: "#64748b", defaultVisibility: "private" }} isNew onDone={() => setAdding(false)} />}
+        {adding && <HatRow hat={{ name: "", color: DEFAULT_HAT_COLOR, icon: null, showColor: true, infoOnly: false, defaultVisibility: "private" }} isNew onDone={() => setAdding(false)} />}
       </ul>
       {!adding && (
         <button type="button" className={`${btn} mt-2`} onClick={() => setAdding(true)}>
@@ -133,7 +238,9 @@ export function HatsEditor({ hats }: { hats: HatValue[] }) {
         </button>
       )}
       <p className="mt-2 text-xs text-slate-500">
-        A hat&apos;s default visibility is used for new items; you can still change each item. Changes here don&apos;t affect existing items.
+        A hat&apos;s default visibility is used for new items; you can still change each item, and changing it here doesn&apos;t affect existing
+        items. <strong className="font-medium">Info only</strong> hats (e.g. Holidays) show their dates without a &ldquo;Mark done&rdquo; button, for
+        existing items too, unless an item overrides it. Their prep steps still get a check-off.
       </p>
     </div>
   );

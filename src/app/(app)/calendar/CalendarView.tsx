@@ -11,6 +11,7 @@ import { formatInTimeZone } from "date-fns-tz";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { HatDot } from "@/components/HatChip";
+import { hatPrefix } from "@/lib/hats/appearance";
 import type { OccurrenceChange } from "@/components/OccurrenceControls";
 import { resetOccurrence } from "@/app/(app)/items/occurrenceActions";
 import { OccurrenceDialog } from "./OccurrenceDialog";
@@ -136,17 +137,19 @@ export default function CalendarView({
     return loaded.entries
       .filter((e) => matchesFilters(e, filters, me))
       .map((e) => {
-        const color = hatById.get(e.hatId)?.color ?? "#64748b";
+        const hat = hatById.get(e.hatId);
+        const color = hat?.color ?? "#64748b";
         const prep = e.kind === "prep";
         return {
           id: e.id,
-          title: `${e.done ? "✓ " : ""}${e.title}${e.moved ? " (moved)" : ""}`,
+          title: `${e.done ? "✓ " : ""}${hatPrefix(hat)}${e.title}${e.moved ? " (moved)" : ""}`,
           start: e.start,
           end: e.end ?? undefined,
           allDay: e.allDay,
-          backgroundColor: prep ? "#ffffff" : color,
+          // Theme-aware via CSS variables (see globals.css); hat colors stay as chosen.
+          backgroundColor: prep ? "var(--color-white)" : color,
           borderColor: color,
-          textColor: prep ? "#334155" : "#ffffff",
+          textColor: prep ? "var(--color-slate-700)" : "#ffffff",
           classNames: [prep ? "ml-prep" : "ml-occ", e.itemType === "deadline" ? "ml-deadline" : "", e.done ? "ml-done" : ""].filter(Boolean),
           extendedProps: { itemId: e.itemId },
         };
@@ -180,7 +183,7 @@ export default function CalendarView({
             const on = !filters.hiddenHats.includes(h.id);
             return (
               <button key={h.id} type="button" aria-pressed={on} className={chip(on)} onClick={() => setFilters((f) => ({ ...f, hiddenHats: toggle(f.hiddenHats, h.id) }))}>
-                <HatDot color={h.color} />
+                <HatDot hat={h} />
                 {h.name}
               </button>
             );
@@ -247,7 +250,7 @@ export default function CalendarView({
         <OccurrenceDialog
           entry={selected}
           hatName={hatById.get(selected.hatId)?.name ?? ""}
-          hatColor={hatById.get(selected.hatId)?.color ?? "#64748b"}
+          hat={hatById.get(selected.hatId) ?? { color: "#64748b", icon: null, show_color: true }}
           doneByName={selected.doneBy ? (selected.doneBy === me ? "you" : (members.find((m) => m.id === selected.doneBy)?.display_name ?? null)) : null}
           onDoneChanged={() => setReloadKey((k) => k + 1)}
           onClose={() => setSelectedId(null)}

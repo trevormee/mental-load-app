@@ -103,7 +103,7 @@ export function GoalCard({
       {showTitle && (
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="flex items-center gap-2 text-lg font-semibold">
-            {hat && <HatDot color={hat.color} />}
+            {hat && <HatDot hat={hat} />}
             <Link href={`/items/${item.id}`} className="hover:underline">
               {item.title}
             </Link>

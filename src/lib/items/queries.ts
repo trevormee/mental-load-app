@@ -2,13 +2,13 @@ import type { createClient } from "@/lib/supabase/server";
 import type { Database } from "@/lib/db/database.types";
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
-export type HatRow = Pick<Database["public"]["Tables"]["hats"]["Row"], "id" | "name" | "color" | "default_visibility" | "sort_order">;
+export type HatRow = Pick<Database["public"]["Tables"]["hats"]["Row"], "id" | "name" | "color" | "default_visibility" | "sort_order" | "icon" | "show_color" | "info_only">;
 export type MemberRow = Pick<Database["public"]["Tables"]["profiles"]["Row"], "id" | "display_name">;
 
 /** Hats and household members visible to the caller (RLS-scoped). */
 export async function loadHousehold(supabase: Supabase): Promise<{ hats: HatRow[]; members: MemberRow[] }> {
   const [hats, members] = await Promise.all([
-    supabase.from("hats").select("id, name, color, default_visibility, sort_order").order("sort_order"),
+    supabase.from("hats").select("id, name, color, default_visibility, sort_order, icon, show_color, info_only").order("sort_order"),
     supabase.from("profiles").select("id, display_name").order("display_name"),
   ]);
   if (hats.error) throw hats.error;

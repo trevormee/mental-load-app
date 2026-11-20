@@ -108,7 +108,7 @@ export default async function ItemsPage({ searchParams }: { searchParams: Promis
           </Link>
           {hats.map((h) => (
             <Link key={h.id} href={hrefWith(sp, { hat: h.id })} className={chip(hatFilter === h.id)}>
-              <HatDot color={h.color} />
+              <HatDot hat={h} />
               {h.name}
             </Link>
           ))}
@@ -149,7 +149,7 @@ export default async function ItemsPage({ searchParams }: { searchParams: Promis
                 return (
                   <li key={row.id}>
                     <Link href={`/items/${row.id}`} className="flex items-start gap-3 px-4 py-3 hover:bg-slate-50">
-                      {hat && <HatDot color={hat.color} className="mt-1.5" />}
+                      {hat && <HatDot hat={hat} className="mt-1.5" />}
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-baseline gap-x-2">
                           <span className={`font-medium break-words ${backlogDone.has(row.id) ? "text-slate-500 line-through" : ""}`}>

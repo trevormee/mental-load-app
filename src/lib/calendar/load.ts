@@ -4,6 +4,7 @@ import { toExpandable, toOverride, toPrepStep } from "@/lib/items/describe";
 import { DATED_TYPES, MAX_PREP_OFFSET_DAYS } from "@/lib/items/input";
 import { expandAll, type DateRange, type ItemType } from "@/lib/occurrences";
 import { completionKey } from "@/lib/done/doneLog";
+import { effectiveInfoOnly } from "@/lib/hats/infoOnly";
 import { buildEntries, type CalendarEntry, type EntryItemInfo } from "./entries";
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
@@ -30,7 +31,7 @@ export async function loadCalendarEntries(
   const ids = items.map((i) => i.id);
   // Completions are keyed by the *original* occurrence date; a prep step's key can be up to
   // MAX_PREP_OFFSET_DAYS after the range, and a moved occurrence's key can lie outside it.
-  const [steps, overrides, completions] = await Promise.all([
+  const [steps, overrides, completions, hats] = await Promise.all([
     supabase.from("prep_steps").select("*").in("item_id", ids),
     supabase.from("occurrence_overrides").select("*").in("item_id", ids),
     supabase
@@ -39,7 +40,10 @@ export async function loadCalendarEntries(
       .in("item_id", ids)
       .gte("occurrence_date", addDays(range.start, -366))
       .lte("occurrence_date", addDays(range.end, MAX_PREP_OFFSET_DAYS + 1)),
+    supabase.from("hats").select("id, info_only"),
   ]);
+  if (hats.error) throw hats.error;
+  const hatInfoOnly = new Map(hats.data.map((h) => [h.id, h.info_only]));
   if (steps.error) throw steps.error;
   if (overrides.error) throw overrides.error;
   if (completions.error) throw completions.error;
@@ -57,6 +61,7 @@ export async function loadCalendarEntries(
         assignedTo: i.assigned_to,
         visibility: i.visibility as "private" | "shared",
         repeats: i.rrule !== null,
+        infoOnly: effectiveInfoOnly(i.info_only, hatInfoOnly.get(i.hat_id)),
       },
     ]),
   );

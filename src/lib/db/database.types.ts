@@ -123,14 +123,14 @@ isOneToOne: true
                   ]
                 },"hats": {
                   Row: {
-                    "color": string,"created_at": string,"default_visibility": string,"household_id": string,"id": string,"name": string,"sort_order": number
+                    "color": string,"created_at": string,"default_visibility": string,"household_id": string,"icon": string | null,"id": string,"info_only": boolean,"name": string,"show_color": boolean,"sort_order": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "color"?: string,"created_at"?: string,"default_visibility"?: string,"household_id": string,"id"?: string,"name": string,"sort_order"?: number
+                    "color"?: string,"created_at"?: string,"default_visibility"?: string,"household_id": string,"icon"?: string | null,"id"?: string,"info_only"?: boolean,"name": string,"show_color"?: boolean,"sort_order"?: number
                   }
                   Update: {
-                    "color"?: string,"created_at"?: string,"default_visibility"?: string,"household_id"?: string,"id"?: string,"name"?: string,"sort_order"?: number
+                    "color"?: string,"created_at"?: string,"default_visibility"?: string,"household_id"?: string,"icon"?: string | null,"id"?: string,"info_only"?: boolean,"name"?: string,"show_color"?: boolean,"sort_order"?: number
                   }
                   Relationships: [
                     {
@@ -183,14 +183,14 @@ isOneToOne: false
                   ]
                 },"items": {
                   Row: {
-                    "assigned_to": string | null,"created_at": string,"end_date": string | null,"end_time": string | null,"hat_id": string,"household_id": string,"id": string,"notes": string | null,"owner_id": string,"priority": number | null,"rrule": string | null,"rrule_until": string | null,"source": string,"start_date": string | null,"start_time": string | null,"status": string,"template_key": string | null,"title": string,"type": string,"updated_at": string,"visibility": string
+                    "assigned_to": string | null,"created_at": string,"end_date": string | null,"end_time": string | null,"hat_id": string,"household_id": string,"id": string,"info_only": boolean | null,"notes": string | null,"owner_id": string,"priority": number | null,"rrule": string | null,"rrule_until": string | null,"source": string,"start_date": string | null,"start_time": string | null,"status": string,"template_key": string | null,"title": string,"type": string,"updated_at": string,"visibility": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "assigned_to"?: string | null,"created_at"?: string,"end_date"?: string | null,"end_time"?: string | null,"hat_id": string,"household_id"?: string,"id"?: string,"notes"?: string | null,"owner_id"?: string,"priority"?: number | null,"rrule"?: string | null,"rrule_until"?: string | null,"source"?: string,"start_date"?: string | null,"start_time"?: string | null,"status"?: string,"template_key"?: string | null,"title": string,"type": string,"updated_at"?: string,"visibility": string
+                    "assigned_to"?: string | null,"created_at"?: string,"end_date"?: string | null,"end_time"?: string | null,"hat_id": string,"household_id"?: string,"id"?: string,"info_only"?: boolean | null,"notes"?: string | null,"owner_id"?: string,"priority"?: number | null,"rrule"?: string | null,"rrule_until"?: string | null,"source"?: string,"start_date"?: string | null,"start_time"?: string | null,"status"?: string,"template_key"?: string | null,"title": string,"type": string,"updated_at"?: string,"visibility": string
                   }
                   Update: {
-                    "assigned_to"?: string | null,"created_at"?: string,"end_date"?: string | null,"end_time"?: string | null,"hat_id"?: string,"household_id"?: string,"id"?: string,"notes"?: string | null,"owner_id"?: string,"priority"?: number | null,"rrule"?: string | null,"rrule_until"?: string | null,"source"?: string,"start_date"?: string | null,"start_time"?: string | null,"status"?: string,"template_key"?: string | null,"title"?: string,"type"?: string,"updated_at"?: string,"visibility"?: string
+                    "assigned_to"?: string | null,"created_at"?: string,"end_date"?: string | null,"end_time"?: string | null,"hat_id"?: string,"household_id"?: string,"id"?: string,"info_only"?: boolean | null,"notes"?: string | null,"owner_id"?: string,"priority"?: number | null,"rrule"?: string | null,"rrule_until"?: string | null,"source"?: string,"start_date"?: string | null,"start_time"?: string | null,"status"?: string,"template_key"?: string | null,"title"?: string,"type"?: string,"updated_at"?: string,"visibility"?: string
                   }
                   Relationships: [
                     {
@@ -301,14 +301,14 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "created_at": string,"display_name": string,"email": string,"household_id": string,"id": string
+                    "created_at": string,"display_name": string,"email": string,"household_id": string,"id": string,"theme": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"display_name": string,"email": string,"household_id": string,"id": string
+                    "created_at"?: string,"display_name": string,"email": string,"household_id": string,"id": string,"theme"?: string
                   }
                   Update: {
-                    "created_at"?: string,"display_name"?: string,"email"?: string,"household_id"?: string,"id"?: string
+                    "created_at"?: string,"display_name"?: string,"email"?: string,"household_id"?: string,"id"?: string,"theme"?: string
                   }
                   Relationships: [
                     {
@@ -316,6 +316,26 @@ isOneToOne: false
       columns: ["household_id"]
 isOneToOne: false
       referencedRelation: "households"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"push_subscriptions": {
+                  Row: {
+                    "auth": string,"created_at": string,"endpoint": string,"id": string,"last_daily_on": string | null,"p256dh": string,"user_agent": string | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "auth": string,"created_at"?: string,"endpoint": string,"id"?: string,"last_daily_on"?: string | null,"p256dh": string,"user_agent"?: string | null,"user_id"?: string
+                  }
+                  Update: {
+                    "auth"?: string,"created_at"?: string,"endpoint"?: string,"id"?: string,"last_daily_on"?: string | null,"p256dh"?: string,"user_agent"?: string | null,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "push_subscriptions_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
       referencedColumns: ["id"]
     }
                   ]

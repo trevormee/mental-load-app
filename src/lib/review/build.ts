@@ -31,6 +31,8 @@ export interface ReviewRow {
   parentDate: ISODate | null;
   done: boolean;
   doneBy: string | null;
+  /** Informational (e.g. a holiday): shown, but never "missed" and no check-off. */
+  infoOnly: boolean;
   assignedTo: string | null;
   ownerId: string;
   moved: boolean;
@@ -98,6 +100,7 @@ export function toRow(e: CalendarEntry): ReviewRow {
     parentDate: e.parentDate ?? null,
     done: e.done,
     doneBy: e.doneBy,
+    infoOnly: e.infoOnly,
     assignedTo: e.assignedTo,
     ownerId: e.ownerId,
     moved: e.moved,
@@ -160,7 +163,8 @@ function groupBy(rows: ReviewRow[], range: DateRange, unit: "day" | "week"): Row
 export function heavyWeeks(rows: readonly ReviewRow[], range: DateRange): HeavyWeek[] {
   const out: HeavyWeek[] = [];
   for (const w of weeksIn(range)) {
-    const inWeek = rows.filter((r) => overlaps(r, w));
+    // Informational dates (holidays) aren't work; their prep steps still count.
+    const inWeek = rows.filter((r) => !r.infoOnly && overlaps(r, w));
     const reasons: string[] = [];
     if (inWeek.length >= HEAVY_WEEK_ITEMS) reasons.push(`${inWeek.length} things scheduled`);
     const deadlines = inWeek.filter((r) => r.kind === "occurrence" && r.itemType === "deadline");
@@ -181,7 +185,7 @@ export function buildReview(entries: readonly CalendarEntry[], range: ReviewRang
   const inRange = rows.filter((r) => overlaps(r, range));
   // Overdue items only matter on views that include today (not past or future periods).
   const needsAttention = range.current
-    ? collapseRepeating(rows.filter((r) => !r.done && r.endDate < today && r.date >= addDays(today, -OVERDUE_WINDOW_DAYS))).sort(byDateTime)
+    ? collapseRepeating(rows.filter((r) => !r.done && !r.infoOnly && r.endDate < today && r.date >= addDays(today, -OVERDUE_WINDOW_DAYS))).sort(byDateTime)
     : [];
 
   const main = inRange.filter((r) => r.kind === "occurrence");

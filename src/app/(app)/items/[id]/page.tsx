@@ -12,6 +12,7 @@ import { loadHousehold, loadItem } from "@/lib/items/queries";
 import { expandItem, expandPrepSteps, type ItemType } from "@/lib/occurrences";
 import { ArchiveButton, DeleteButton } from "./ItemActions";
 import { completionKey } from "@/lib/done/doneLog";
+import { effectiveInfoOnly } from "@/lib/hats/infoOnly";
 import { GoalCard } from "../../goals/GoalCard";
 import { ItemDoneToggle, ItemOccurrenceControls, UndoSkipButton } from "./ItemOccurrenceControls";
 
@@ -27,6 +28,7 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
   const { item, prepSteps, overrides, completions, goal, checkins } = loaded;
 
   const hat = hats.find((h) => h.id === item.hat_id);
+  const infoOnly = effectiveInfoOnly(item.info_only, hat?.info_only);
   const owner = members.find((m) => m.id === item.owner_id);
   const assignee = members.find((m) => m.id === item.assigned_to);
   const isOwner = item.owner_id === userId;
@@ -76,9 +78,10 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
           ← Items
         </Link>
         <div className="mt-2 flex flex-wrap items-center gap-2">
-          {hat && <HatChip name={hat.name} color={hat.color} />}
+          {hat && <HatChip name={hat.name} hat={hat} />}
           <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-700">{ITEM_TYPE_LABELS[type]}</span>
           <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-700">{item.visibility === "shared" ? "Shared" : "Private"}</span>
+          {infoOnly && <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-700">Info only</span>}
           {archived && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-900">Archived</span>}
         </div>
         <h1 className="mt-2 text-2xl font-semibold break-words">{item.title}</h1>
@@ -177,7 +180,7 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
                   {o.moved && <span className="text-amber-800"> · moved from {formatISODate(o.occurrenceDate, "MMM d")}</span>}
                 </div>
                 <div className="mt-1.5">
-                  <ItemDoneToggle target={{ itemId: item.id, occurrenceDate: o.occurrenceDate, prepStepId: null }} size="sm" {...doneInfo(null, o.occurrenceDate)} />
+                  <ItemDoneToggle target={{ itemId: item.id, occurrenceDate: o.occurrenceDate, prepStepId: null }} size="sm" infoOnly={infoOnly} {...doneInfo(null, o.occurrenceDate)} />
                 </div>
                 {repeats && !archived && !doneInfo(null, o.occurrenceDate).done && (
                   <div className="mt-1.5">
@@ -210,7 +213,7 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
                       {formatISODate(o.date, "EEE, MMM d")}
                       {o.startTime && ` · ${formatWallTime(o.startTime)}`}
                     </span>
-                    <ItemDoneToggle target={{ itemId: item.id, occurrenceDate: o.occurrenceDate, prepStepId: null }} size="sm" {...doneInfo(null, o.occurrenceDate)} />
+                    <ItemDoneToggle target={{ itemId: item.id, occurrenceDate: o.occurrenceDate, prepStepId: null }} size="sm" infoOnly={infoOnly} {...doneInfo(null, o.occurrenceDate)} />
                   </li>
                 ))}
               </ul>

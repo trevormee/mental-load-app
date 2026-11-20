@@ -16,7 +16,7 @@ export default async function SettingsPage() {
     supabase.from("profiles").select("display_name, email").eq("id", userId).single(),
     supabase.from("households").select("name, timezone").single(),
     supabase.from("profiles").select("id, display_name, email").order("display_name"),
-    supabase.from("hats").select("id, name, color, default_visibility").order("sort_order"),
+    supabase.from("hats").select("id, name, color, icon, show_color, info_only, default_visibility").order("sort_order"),
   ]);
 
   // Who was invited but hasn't joined yet (Auth admin API; only my household's members, from RLS above).
@@ -64,6 +64,9 @@ export default async function SettingsPage() {
             id: h.id,
             name: h.name,
             color: h.color,
+            icon: h.icon,
+            showColor: h.show_color,
+            infoOnly: h.info_only,
             defaultVisibility: h.default_visibility as "private" | "shared",
           }))}
         />

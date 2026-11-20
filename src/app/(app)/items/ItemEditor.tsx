@@ -6,6 +6,7 @@ import { addDays, formatISODate, formatWallTime } from "@/lib/dates/isoDate";
 import { DATED_TYPES, ITEM_TYPES, ITEM_TYPE_LABELS, MAX_PREP_OFFSET_DAYS, parseItemInput } from "@/lib/items/input";
 import type { HatRow, MemberRow } from "@/lib/items/queries";
 import { describeOffset } from "@/lib/items/describe";
+import { hatPrefix } from "@/lib/hats/appearance";
 import { expandItem, expandPrepSteps, type ItemType } from "@/lib/occurrences";
 import { defaultRecurrence, toRrule } from "@/lib/recurrence/presets";
 import { describeGoal, type GoalDirection, type GoalPeriod } from "@/lib/goals/goals";
@@ -46,6 +47,7 @@ function toPayload(v: EditorValues) {
     hatId: v.hatId,
     visibility: v.visibility,
     assignedTo: v.assignedTo || null,
+    infoOnly: v.infoOnly === "hat" ? null : v.infoOnly === "yes",
     startDate: v.startDate || null,
     endDate: v.multiDay ? v.endDate || null : null,
     startTime: timed ? v.startTime || null : null,
@@ -188,7 +190,7 @@ export function ItemEditor({
           <select id="hat" className={inputCls} value={v.hatId} onChange={(e) => changeHat(e.target.value)}>
             {hats.map((h) => (
               <option key={h.id} value={h.id}>
-                {h.name}
+                {`${hatPrefix(h)}${h.name}`}
               </option>
             ))}
           </select>
@@ -226,6 +228,20 @@ export function ItemEditor({
                 {m.display_name}
               </option>
             ))}
+          </select>
+        </Field>
+      )}
+
+      {dated && (
+        <Field
+          label="Check-off"
+          htmlFor="infoOnly"
+          hint={v.infoOnly === "hat" && hat ? `Following the ${hat.name} hat: ${hat.info_only ? "info only" : "needs a check-off"}.` : "Info only is for dates like holidays. Prep steps always get a check-off."}
+        >
+          <select id="infoOnly" className={inputCls} value={v.infoOnly} onChange={(e) => set("infoOnly", e.target.value as EditorValues["infoOnly"])}>
+            <option value="hat">Use the hat&apos;s setting{hat ? ` (${hat.info_only ? "info only" : "needs check-off"})` : ""}</option>
+            <option value="no">Needs a check-off</option>
+            <option value="yes">Info only — nothing to check off</option>
           </select>
         </Field>
       )}

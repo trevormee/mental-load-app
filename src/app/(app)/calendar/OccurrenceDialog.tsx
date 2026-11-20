@@ -26,7 +26,7 @@ function whenText(e: CalendarEntry): string {
 export function OccurrenceDialog({
   entry,
   hatName,
-  hatColor,
+  hat,
   doneByName,
   onClose,
   onChanged,
@@ -34,7 +34,7 @@ export function OccurrenceDialog({
 }: {
   entry: CalendarEntry;
   hatName: string;
-  hatColor: string;
+  hat: { color: string; icon: string | null; show_color: boolean };
   doneByName: string | null;
   onClose: () => void;
   onChanged: (change: OccurrenceChange) => void;
@@ -60,7 +60,7 @@ export function OccurrenceDialog({
     >
       <div className="space-y-4 p-5">
         <div className="flex items-start gap-2">
-          <HatDot color={hatColor} className="mt-2" />
+          <HatDot hat={hat} className="mt-2" />
           <div className="min-w-0 flex-1">
             <h2 id="occ-title" className="text-lg font-semibold break-words">
               {prep ? entry.title.slice(0, entry.title.length - ` (${entry.itemTitle})`.length) : entry.title}
@@ -89,6 +89,7 @@ export function OccurrenceDialog({
           target={{ itemId: entry.itemId, occurrenceDate: entry.occurrenceDate, prepStepId: entry.prepStepId }}
           done={entry.done}
           doneByName={doneByName}
+          infoOnly={entry.infoOnly}
           allowNote
           onChanged={onDoneChanged}
         />
