@@ -4,7 +4,8 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { HatDot } from "@/components/HatChip";
 import { DEFAULT_HAT_COLOR, HAT_COLORS, HAT_EMOJI, paletteName } from "@/lib/hats/appearance";
-import { deleteHat, saveHat, updateTheme, type Theme, updateDisplayName, type SettingsResult } from "./actions";
+import type { Theme } from "@/lib/theme";
+import { deleteHat, saveHat, updateTheme, updateDisplayName, type SettingsResult } from "./actions";
 
 const input = "rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm";
 const btn = "rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-60";

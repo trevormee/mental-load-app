@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireUserId } from "@/lib/auth/session";
+import { THEMES, type Theme } from "@/lib/theme";
 
 export type SettingsResult = { ok: true } | { ok: false; message: string };
 
@@ -34,9 +35,6 @@ export async function updateDisplayName(name: string): Promise<SettingsResult> {
   revalidateAll();
   return { ok: true };
 }
-
-export const THEMES = ["system", "light", "dark"] as const;
-export type Theme = (typeof THEMES)[number];
 
 export async function updateTheme(theme: Theme): Promise<SettingsResult> {
   const { userId, supabase } = await requireUserId();
