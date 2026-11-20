@@ -35,6 +35,19 @@ export async function updateDisplayName(name: string): Promise<SettingsResult> {
   return { ok: true };
 }
 
+export const THEMES = ["system", "light", "dark"] as const;
+export type Theme = (typeof THEMES)[number];
+
+export async function updateTheme(theme: Theme): Promise<SettingsResult> {
+  const { userId, supabase } = await requireUserId();
+  const parsed = z.enum(THEMES).safeParse(theme);
+  if (!parsed.success) return { ok: false, message: "Pick light, dark or system." };
+  const { error } = await supabase.from("profiles").update({ theme: parsed.data }).eq("id", userId);
+  if (error) return fail(error.code, "Couldn't save your theme.");
+  revalidateAll();
+  return { ok: true };
+}
+
 const hatSchema = z.object({
   id: z.uuid().optional(),
   name: z.string().trim().min(1, "Enter a hat name").max(30, "Keep hat names under 30 characters"),

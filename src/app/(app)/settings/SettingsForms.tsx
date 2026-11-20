@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { HatDot } from "@/components/HatChip";
 import { DEFAULT_HAT_COLOR, HAT_COLORS, HAT_EMOJI, paletteName } from "@/lib/hats/appearance";
-import { deleteHat, saveHat, updateDisplayName, type SettingsResult } from "./actions";
+import { deleteHat, saveHat, updateTheme, type Theme, updateDisplayName, type SettingsResult } from "./actions";
 
 const input = "rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm";
 const btn = "rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-60";
@@ -57,6 +57,36 @@ export function DisplayNameForm({ initial }: { initial: string }) {
       </button>
       <Message m={message} />
     </form>
+  );
+}
+
+const THEME_LABELS: [Theme, string][] = [["system", "Match device"], ["light", "Light"], ["dark", "Dark"]];
+
+export function ThemeForm({ initial }: { initial: Theme }) {
+  const [theme, setTheme] = useState(initial);
+  const { pending, message, run } = useAction();
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <div role="radiogroup" aria-label="Theme" className="inline-flex rounded-md border border-slate-300 bg-white p-0.5">
+        {THEME_LABELS.map(([t, label]) => (
+          <button
+            key={t}
+            type="button"
+            role="radio"
+            aria-checked={theme === t}
+            disabled={pending}
+            onClick={() => {
+              setTheme(t);
+              run(() => updateTheme(t), "Saved");
+            }}
+            className={`rounded px-3 py-1 text-sm ${theme === t ? "bg-slate-900 text-white" : "text-slate-700 hover:bg-slate-100"}`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      <Message m={message} />
+    </div>
   );
 }
 

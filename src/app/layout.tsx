@@ -27,7 +27,11 @@ export const viewport: Viewport = {
   initialScale: 1,
   // Draw under the iPhone home indicator; layouts pad with env(safe-area-inset-*).
   viewportFit: "cover",
-  themeColor: "#ffffff",
+  // Matches the header in each theme (an explicit Light/Dark choice in Settings can differ from the device).
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#0f172b" },
+  ],
 };
 
 export default function RootLayout({

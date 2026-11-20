@@ -6,14 +6,15 @@ import { signOut } from "../actions";
 import { isPendingInvite } from "@/lib/auth/joined";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { HouseholdMembers, type MemberView } from "./HouseholdMembers";
-import { DisplayNameForm, HatsEditor } from "./SettingsForms";
+import type { Theme } from "./actions";
+import { DisplayNameForm, HatsEditor, ThemeForm } from "./SettingsForms";
 
 export const metadata: Metadata = { title: "Settings" };
 
 export default async function SettingsPage() {
   const { userId, supabase } = await requireUserId();
   const [{ data: profile }, { data: household }, { data: members }, { data: hats }] = await Promise.all([
-    supabase.from("profiles").select("display_name, email").eq("id", userId).single(),
+    supabase.from("profiles").select("display_name, email, theme").eq("id", userId).single(),
     supabase.from("households").select("name, timezone").single(),
     supabase.from("profiles").select("id, display_name, email").order("display_name"),
     supabase.from("hats").select("id, name, color, icon, show_color, info_only, default_visibility").order("sort_order"),
@@ -42,6 +43,10 @@ export default async function SettingsPage() {
           </dd>
           <dt className="text-slate-500">Email</dt>
           <dd>{profile?.email}</dd>
+          <dt className="text-slate-500">Theme</dt>
+          <dd>
+            <ThemeForm initial={(profile?.theme as Theme | undefined) ?? "system"} />
+          </dd>
         </dl>
       </section>
 
