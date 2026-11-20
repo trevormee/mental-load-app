@@ -5,8 +5,10 @@ import { APP_NAME } from "@/lib/config";
 import { signOut } from "../actions";
 import { isPendingInvite } from "@/lib/auth/joined";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { pushConfigured } from "@/lib/push/server";
+import { PushSettings } from "./PushSettings";
 import { HouseholdMembers, type MemberView } from "./HouseholdMembers";
-import type { Theme } from "./actions";
+import type { Theme } from "@/lib/theme";
 import { DisplayNameForm, HatsEditor, ThemeForm } from "./SettingsForms";
 
 export const metadata: Metadata = { title: "Settings" };
@@ -75,6 +77,11 @@ export default async function SettingsPage() {
             defaultVisibility: h.default_visibility as "private" | "shared",
           }))}
         />
+      </section>
+
+      <section className="rounded-lg border border-slate-200 bg-white p-4">
+        <h2 className="font-medium">Notifications</h2>
+        <PushSettings configured={pushConfigured()} />
       </section>
 
       <section className="rounded-lg border border-slate-200 bg-white p-4">
