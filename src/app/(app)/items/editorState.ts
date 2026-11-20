@@ -12,7 +12,7 @@ export interface PrepStepDraft {
   id?: string;
   title: string;
   amount: string;
-  unit: "days" | "weeks";
+  unit: "days" | "weeks" | "months";
 }
 
 export interface EditorValues {

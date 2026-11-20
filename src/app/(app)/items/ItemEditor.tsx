@@ -24,7 +24,16 @@ const TYPE_HELP: Record<ItemType, string> = {
 
 function stepOffsetDays(s: PrepStepDraft): number {
   const n = Number(s.amount);
-  return Number.isFinite(n) ? Math.round(n) * (s.unit === "weeks" ? 7 : 1) : NaN;
+
+  if (!Number.isFinite(n)) return NaN;
+
+  const multipliers = {
+    days: 1,
+    weeks: 7,
+    months: 30,
+  };
+
+  return Math.round(n) * multipliers[s.unit];
 }
 
 /** Converts editor state into the payload `parseItemInput` expects. */
@@ -382,9 +391,10 @@ export function ItemEditor({
                     value={s.amount}
                     onChange={(e) => updateStep(s.key, { amount: e.target.value })}
                   />
-                  <select aria-label="Unit" className={`${inputCls} w-auto`} value={s.unit} onChange={(e) => updateStep(s.key, { unit: e.target.value as "days" | "weeks" })}>
+                  <select aria-label="Unit" className={`${inputCls} w-auto`} value={s.unit} onChange={(e) => updateStep(s.key, { unit: e.target.value as "days" | "weeks" | "months"})}>
                     <option value="days">days before</option>
                     <option value="weeks">weeks before</option>
+                    <option value= "months">months before</option>
                   </select>
                   <button
                     type="button"
