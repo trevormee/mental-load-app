@@ -69,7 +69,13 @@ describe("parseItemInput: validation", () => {
   it("validates title, hat and prep steps", () => {
     expect(errs({ type: "backlog", title: "  " }).title).toBe("Title is required");
     expect(errs({ type: "backlog", hatId: "nope" }).hatId).toBe("Pick a hat");
-    expect(errs({ type: "event", startDate: "2026-11-12", prepSteps: [{ title: "x", offsetDays: 0 }] }).prepSteps).toBeDefined();
+    expect(errs({ type: "event", startDate: "2026-11-12", prepSteps: [{ title: "x", offsetDays: -1 }] }).prepSteps).toBeDefined();
+    expect(errs({ type: "event", startDate: "2026-11-12", prepSteps: [{ title: "x", offsetDays: 1.5 }] }).prepSteps).toBeDefined();
+  });
+  it("allows same-day (0 days before) prep steps", () => {
+    expect(ok({ type: "recurring", startDate: "2026-11-30", rrule: "FREQ=MONTHLY;BYMONTHDAY=-1", prepSteps: [{ title: "Check bank charges", offsetDays: 0 }] }).prepSteps).toEqual([
+      { title: "Check bank charges", offsetDays: 0 },
+    ]);
   });
 });
 
@@ -94,6 +100,7 @@ describe("describeWhen / describeOffset", () => {
     expect(describeWhen({ ...row, type: "backlog", priority: 1 })).toBe("Backlog · priority 1");
   });
   it("offsets read in weeks when exact", () => {
+    expect(describeOffset(0)).toBe("on the day");
     expect(describeOffset(42)).toBe("6 weeks before");
     expect(describeOffset(7)).toBe("1 week before");
     expect(describeOffset(10)).toBe("10 days before");

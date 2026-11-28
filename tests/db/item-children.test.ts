@@ -21,8 +21,9 @@ describe("prep_steps", () => {
     expect(ok(await w.eve.client.from("prep_steps").select("id"))).toEqual([]);
   });
 
-  it("offset_days must be positive", async () => {
-    const res = await w.alice.client.from("prep_steps").insert({ item_id: sharedId, title: "x", offset_days: 0 });
+  it("offset_days can be 0 (same day) but not negative", async () => {
+    ok(await w.alice.client.from("prep_steps").insert({ item_id: sharedId, title: "On the day", offset_days: 0 }));
+    const res = await w.alice.client.from("prep_steps").insert({ item_id: sharedId, title: "x", offset_days: -1 });
     expect(res.error?.code).toBe("23514");
   });
 

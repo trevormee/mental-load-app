@@ -9,14 +9,16 @@ import { pushConfigured } from "@/lib/push/server";
 import { PushSettings } from "./PushSettings";
 import { HouseholdMembers, type MemberView } from "./HouseholdMembers";
 import type { Theme } from "@/lib/theme";
-import { DisplayNameForm, HatsEditor, ThemeForm } from "./SettingsForms";
+import { ITEM_TYPES } from "@/lib/items/input";
+import type { ItemType } from "@/lib/occurrences";
+import { DisplayNameForm, HatsEditor, NewItemDefaultsForm, ThemeForm } from "./SettingsForms";
 
 export const metadata: Metadata = { title: "Settings" };
 
 export default async function SettingsPage() {
   const { userId, supabase } = await requireUserId();
   const [{ data: profile }, { data: household }, { data: members }, { data: hats }] = await Promise.all([
-    supabase.from("profiles").select("display_name, email, theme").eq("id", userId).single(),
+    supabase.from("profiles").select("display_name, email, theme, default_item_type, default_hat_id").eq("id", userId).single(),
     supabase.from("households").select("name, timezone").single(),
     supabase.from("profiles").select("id, display_name, email").order("display_name"),
     supabase.from("hats").select("id, name, color, icon, show_color, info_only, default_visibility").order("sort_order"),
@@ -48,6 +50,15 @@ export default async function SettingsPage() {
           <dt className="text-slate-500">Theme</dt>
           <dd>
             <ThemeForm initial={(profile?.theme as Theme | undefined) ?? "system"} />
+          </dd>
+          <dt className="text-slate-500">New items</dt>
+          <dd>
+            <NewItemDefaultsForm
+              initialType={ITEM_TYPES.includes(profile?.default_item_type as ItemType) ? (profile!.default_item_type as ItemType) : null}
+              initialHatId={profile?.default_hat_id ?? null}
+              hats={(hats ?? []).map((h) => ({ id: h.id, name: h.name, icon: h.icon }))}
+            />
+            <p className="mt-1 text-xs text-slate-500">Pre-selected when you start a new item, e.g. Recurring + Home while adding house chores.</p>
           </dd>
         </dl>
       </section>

@@ -59,6 +59,7 @@ deploy, Resend SMTP, invites, iPhone home-screen app, Review (home page). Its "d
 real week of use by both people. Next: Phase 3 (push, offline, .ics, email digests).
 2026-11-19: hat palette/emoji icons, info-only hats/items, yearly Nth-weekday repeats, light/dark
 theme, header gear, and the daily morning push (first Phase 3 piece; needs VAPID env vars in Vercel).
+2026-11-28: same-day (0 days before) prep steps as day checklists; Settings default type/hat for new items.
 Deploy notes: `git push` deploys; migrations need `npm run db:push`; email templates in
 `supabase/templates/` must be pasted into the hosted project.
 

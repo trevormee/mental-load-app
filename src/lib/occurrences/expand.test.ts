@@ -333,9 +333,27 @@ describe("prep steps", () => {
     expect(dates(expandPrepSteps(trip, [step("pack", 2)], [], range("2026-12-01", "2026-12-31"), TZ))).toEqual(["2026-12-18"]);
   });
 
-  it("rejects non-positive or fractional offsets", () => {
+  it("offset 0 is a same-day checklist, in entered order, following moves", () => {
+    // Financial check-in on the last day of each month.
+    const fin = item({ type: "recurring", startDate: "2026-11-30", rrule: "FREQ=MONTHLY;BYMONTHDAY=-1" });
+    const steps = [step("charges", 0), step("savings", 0), step("budget", 3)];
+    const prep = expandPrepSteps(fin, steps, [move("i1", "2026-12-31", "2027-01-02")], range("2026-11-01", "2027-01-31"), TZ);
+    expect(prep.map((p) => [p.prepStepId, p.date, p.occurrenceDate])).toEqual([
+      ["budget", "2026-11-27", "2026-11-30"],
+      ["charges", "2026-11-30", "2026-11-30"],
+      ["savings", "2026-11-30", "2026-11-30"],
+      ["budget", "2026-12-30", "2026-12-31"],
+      ["charges", "2027-01-02", "2026-12-31"],
+      ["savings", "2027-01-02", "2026-12-31"],
+      ["budget", "2027-01-28", "2027-01-31"],
+      ["charges", "2027-01-31", "2027-01-31"],
+      ["savings", "2027-01-31", "2027-01-31"],
+    ]);
+  });
+
+  it("rejects negative or fractional offsets", () => {
     const e = item({ startDate: "2026-12-20" });
-    expect(() => expandPrepSteps(e, [step("bad", 0)], [], range("2026-12-01", "2026-12-31"), TZ)).toThrow();
+    expect(() => expandPrepSteps(e, [step("bad", -1)], [], range("2026-12-01", "2026-12-31"), TZ)).toThrow();
     expect(() => expandPrepSteps(e, [step("bad", 1.5)], [], range("2026-12-01", "2026-12-31"), TZ)).toThrow();
   });
 });

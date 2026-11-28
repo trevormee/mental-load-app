@@ -30,7 +30,7 @@ const nullableString = z
 const prepStepSchema = z.object({
   id: z.uuid().optional(),
   title: z.string().trim().min(1, "Prep step needs a title").max(200),
-  offsetDays: z.number().int().min(1, "At least 1 day before").max(MAX_PREP_OFFSET_DAYS, "At most 2 years before"),
+  offsetDays: z.number().int().min(0, "Can't be after the date").max(MAX_PREP_OFFSET_DAYS, "At most 2 years before"),
 });
 
 const num = (msg: string) => z.number({ error: msg }).refine(Number.isFinite, msg);

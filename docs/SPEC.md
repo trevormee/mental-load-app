@@ -94,6 +94,10 @@ occurrence date:
 Each prep step produces its own computed occurrence (`occurrence_date - offset_days`), shows on
 the calendar and in newsletters, and is checked off separately from the main item.
 
+*Added 2026-11-28:* `offset_days` may be **0** ("on the day"), which makes the steps a checklist
+for the occurrence date itself (e.g. a monthly "Financial check-in" with "Check bank charges",
+"Check savings balance"). Steps keep the order they were entered in (`prep_steps.sort_order`).
+
 ### 3.4 Hats
 
 Every item has one **hat** (category): Work, School, Home, Pets, Health, Personal.
@@ -137,7 +141,10 @@ and **RLS enabled**. Times are `timestamptz`; all-day dates are `date`.
 -- Household & membership
 households      (id, name, timezone text default 'America/Chicago')
 profiles        (id = auth.users.id, display_name, email, household_id fk,
-                 theme text default 'system' check in ('system','light','dark'))   -- 2026-11-19
+                 theme text default 'system' check in ('system','light','dark'),   -- 2026-11-19
+                 default_item_type text null, default_hat_id fk hats null on delete set null)
+                 -- 2026-11-28: Settings → New items pre-selects type/hat; null = Event / first hat.
+                 -- A type/hat in the /items/new link (e.g. "New goal") still wins.
 household_invites (id, household_id, email, token, expires_at, accepted_at)
 
 -- Categories
@@ -163,7 +170,7 @@ items           (id, household_id, owner_id fk profiles, assigned_to fk profiles
                  source text check in ('manual','capture','template','syllabus'),
                  template_key text null)
 
-prep_steps      (id, item_id fk items on delete cascade, title, offset_days int check (offset_days > 0))
+prep_steps      (id, item_id fk items on delete cascade, title, offset_days int check (offset_days >= 0), sort_order int)  -- >= 0 since 2026-11-28
 
 -- One-off changes to a single occurrence of a recurring item
 occurrence_overrides (id, item_id, occurrence_date date,

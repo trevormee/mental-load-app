@@ -79,8 +79,9 @@ export function describeWhen(row: Pick<ItemRow, "type" | "start_date" | "end_dat
   }
 }
 
-/** "3 days before", "2 weeks before". */
+/** "on the day", "3 days before", "2 weeks before". */
 export function describeOffset(days: number): string {
+  if (days === 0) return "on the day";
   if (days % 7 === 0) {
     const w = days / 7;
     return `${w} week${w === 1 ? "" : "s"} before`;

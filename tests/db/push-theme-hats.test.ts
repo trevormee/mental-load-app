@@ -80,3 +80,20 @@ describe("hats icon / show_color / info_only and items.info_only", () => {
     expect(ok(await w.alice.client.from("items").select("info_only").eq("id", item.id).single()).info_only).toBe(true);
   });
 });
+
+describe("profiles new-item defaults", () => {
+  it("users set only their own; type must be valid; deleting the hat clears it", async () => {
+    const tmpHat = ok(await w.alice.client.from("hats").insert({ household_id: w.alice.householdId, name: "Temp default" }).select("id").single());
+    ok(await w.alice.client.from("profiles").update({ default_item_type: "recurring", default_hat_id: tmpHat.id }).eq("id", w.alice.id));
+    expect(ok(await admin().from("profiles").select("default_item_type, default_hat_id").eq("id", w.alice.id).single())).toEqual({
+      default_item_type: "recurring",
+      default_hat_id: tmpHat.id,
+    });
+    expect(ok(await w.alice.client.from("profiles").update({ default_item_type: "goal" }).eq("id", w.bob.id).select())).toEqual([]);
+    const bad = await w.alice.client.from("profiles").update({ default_item_type: "chore" }).eq("id", w.alice.id);
+    expect(bad.error?.code).toBe("23514");
+
+    ok(await w.alice.client.from("hats").delete().eq("id", tmpHat.id));
+    expect(ok(await admin().from("profiles").select("default_hat_id").eq("id", w.alice.id).single()).default_hat_id).toBeNull();
+  });
+});

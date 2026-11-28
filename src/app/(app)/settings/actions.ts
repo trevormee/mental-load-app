@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireUserId } from "@/lib/auth/session";
 import { THEMES, type Theme } from "@/lib/theme";
+import { ITEM_TYPES } from "@/lib/items/input";
 
 export type SettingsResult = { ok: true } | { ok: false; message: string };
 
@@ -43,6 +44,32 @@ export async function updateTheme(theme: Theme): Promise<SettingsResult> {
   const { error } = await supabase.from("profiles").update({ theme: parsed.data }).eq("id", userId);
   if (error) return fail(error.code, "Couldn't save your theme.");
   revalidateAll();
+  return { ok: true };
+}
+
+const newItemDefaultsSchema = z.object({
+  type: z.enum(ITEM_TYPES).nullable(),
+  hatId: z.uuid().nullable(),
+});
+export type NewItemDefaults = z.infer<typeof newItemDefaultsSchema>;
+
+export async function updateNewItemDefaults(input: NewItemDefaults): Promise<SettingsResult> {
+  const { userId, supabase } = await requireUserId();
+  const parsed = newItemDefaultsSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, message: "Pick a type and hat from the lists." };
+  const { type, hatId } = parsed.data;
+  if (hatId) {
+    // RLS only returns my household's hats.
+    const { data, error } = await supabase.from("hats").select("id").eq("id", hatId).maybeSingle();
+    if (error) return fail(error.code, "Couldn't save your defaults.");
+    if (!data) return { ok: false, message: "That hat no longer exists." };
+  }
+  const { error } = await supabase
+    .from("profiles")
+    .update({ default_item_type: type, default_hat_id: hatId })
+    .eq("id", userId);
+  if (error) return fail(error.code, "Couldn't save your defaults.");
+  revalidatePath("/items/new");
   return { ok: true };
 }
 

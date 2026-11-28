@@ -5,7 +5,9 @@ import { useState, useTransition } from "react";
 import { HatDot } from "@/components/HatChip";
 import { DEFAULT_HAT_COLOR, HAT_COLORS, HAT_EMOJI, paletteName } from "@/lib/hats/appearance";
 import type { Theme } from "@/lib/theme";
-import { deleteHat, saveHat, updateTheme, updateDisplayName, type SettingsResult } from "./actions";
+import { ITEM_TYPES, ITEM_TYPE_LABELS } from "@/lib/items/input";
+import type { ItemType } from "@/lib/occurrences";
+import { deleteHat, saveHat, updateNewItemDefaults, updateTheme, updateDisplayName, type SettingsResult } from "./actions";
 
 const input = "rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm";
 const btn = "rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-60";
@@ -86,6 +88,69 @@ export function ThemeForm({ initial }: { initial: Theme }) {
           </button>
         ))}
       </div>
+      <Message m={message} />
+    </div>
+  );
+}
+
+/** Type and hat pre-selected on "New item". Empty = app default (Event / first hat). */
+export function NewItemDefaultsForm({
+  initialType,
+  initialHatId,
+  hats,
+}: {
+  initialType: ItemType | null;
+  initialHatId: string | null;
+  hats: { id: string; name: string; icon: string | null }[];
+}) {
+  const [type, setType] = useState(initialType ?? "");
+  const [hatId, setHatId] = useState(initialHatId ?? "");
+  const { pending, message, run } = useAction();
+  const save = (t: string, h: string) =>
+    run(() => updateNewItemDefaults({ type: (t || null) as ItemType | null, hatId: h || null }), "Saved");
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <label htmlFor="defaultType" className="sr-only">
+        Default type
+      </label>
+      <select
+        id="defaultType"
+        className={input}
+        value={type}
+        disabled={pending}
+        onChange={(e) => {
+          setType(e.target.value);
+          save(e.target.value, hatId);
+        }}
+      >
+        <option value="">Type: Event (default)</option>
+        {ITEM_TYPES.map((t) => (
+          <option key={t} value={t}>
+            Type: {ITEM_TYPE_LABELS[t]}
+          </option>
+        ))}
+      </select>
+      <label htmlFor="defaultHat" className="sr-only">
+        Default hat
+      </label>
+      <select
+        id="defaultHat"
+        className={input}
+        value={hatId}
+        disabled={pending}
+        onChange={(e) => {
+          setHatId(e.target.value);
+          save(type, e.target.value);
+        }}
+      >
+        <option value="">Hat: first in the list</option>
+        {hats.map((h) => (
+          <option key={h.id} value={h.id}>
+            Hat: {h.icon ? `${h.icon} ` : ""}
+            {h.name}
+          </option>
+        ))}
+      </select>
       <Message m={message} />
     </div>
   );

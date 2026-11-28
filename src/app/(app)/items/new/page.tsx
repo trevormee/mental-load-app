@@ -15,15 +15,20 @@ export default async function NewItemPage({
 }: {
   searchParams: Promise<{ type?: string; date?: string; time?: string; hat?: string }>;
 }) {
-  const { supabase } = await requireUserId();
+  const { userId, supabase } = await requireUserId();
   const sp = await searchParams;
-  const { hats, members } = await loadHousehold(supabase);
+  const [{ hats, members }, { data: profile }] = await Promise.all([
+    loadHousehold(supabase),
+    supabase.from("profiles").select("default_item_type, default_hat_id").eq("id", userId).single(),
+  ]);
   const today = todayInTz(HOUSEHOLD_TZ);
-  const type: ItemType = ITEM_TYPES.includes(sp.type as ItemType) ? (sp.type as ItemType) : "event";
+  const isType = (t: unknown): t is ItemType => ITEM_TYPES.includes(t as ItemType);
+  // A type/hat in the link (e.g. "New goal") wins over the defaults from Settings.
+  const type: ItemType = isType(sp.type) ? sp.type : isType(profile?.default_item_type) ? profile.default_item_type : "event";
   const date = sp.date && isISODate(sp.date) ? sp.date : type === "goal" || type === "backlog" ? null : today;
-  const initial = blankValues({ type, date, hats, hatId: sp.hat });
-  // From clicking a time slot on the calendar: start a timed, one-hour event.
-  if (sp.time && isWallTime(sp.time) && type === "event") {
+  const initial = blankValues({ type, date, hats, hatId: sp.hat ?? profile?.default_hat_id });
+  // From clicking a time slot on the calendar: start a timed, one-hour event (or recurring, if that's the default).
+  if (sp.time && isWallTime(sp.time) && (type === "event" || type === "recurring")) {
     const start = normalizeTime(sp.time);
     const [h, m] = start.split(":").map(Number) as [number, number];
     initial.allDay = false;

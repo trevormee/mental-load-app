@@ -209,7 +209,7 @@ export function expandPrepSteps(
   const steps = prepSteps.filter((s) => s.itemId === item.id);
   if (steps.length === 0) return [];
   for (const s of steps) {
-    if (!Number.isInteger(s.offsetDays) || s.offsetDays <= 0) {
+    if (!Number.isInteger(s.offsetDays) || s.offsetDays < 0) {
       throw new Error(`Prep step ${s.id} has invalid offsetDays ${s.offsetDays}`);
     }
   }

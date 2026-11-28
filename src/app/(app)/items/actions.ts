@@ -38,14 +38,19 @@ async function syncPrepSteps(supabase: Supabase, itemId: string, steps: PrepStep
     const { error } = await supabase.from("prep_steps").delete().in("id", remove);
     if (error) return error;
   }
+  // sort_order = position in the editor, so same-day checklists keep the order they were entered in.
+  const order = new Map(steps.map((s, i) => [s, i]));
   for (const s of keep) {
-    const { error } = await supabase.from("prep_steps").update({ title: s.title, offset_days: s.offsetDays }).eq("id", s.id!);
+    const { error } = await supabase
+      .from("prep_steps")
+      .update({ title: s.title, offset_days: s.offsetDays, sort_order: order.get(s)! })
+      .eq("id", s.id!);
     if (error) return error;
   }
   if (add.length) {
     const { error } = await supabase
       .from("prep_steps")
-      .insert(add.map((s) => ({ item_id: itemId, title: s.title, offset_days: s.offsetDays })));
+      .insert(add.map((s) => ({ item_id: itemId, title: s.title, offset_days: s.offsetDays, sort_order: order.get(s)! })));
     if (error) return error;
   }
   return null;

@@ -281,14 +281,14 @@ isOneToOne: false
                   ]
                 },"prep_steps": {
                   Row: {
-                    "created_at": string,"id": string,"item_id": string,"offset_days": number,"title": string
+                    "created_at": string,"id": string,"item_id": string,"offset_days": number,"sort_order": number,"title": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"id"?: string,"item_id": string,"offset_days": number,"title": string
+                    "created_at"?: string,"id"?: string,"item_id": string,"offset_days": number,"sort_order"?: number,"title": string
                   }
                   Update: {
-                    "created_at"?: string,"id"?: string,"item_id"?: string,"offset_days"?: number,"title"?: string
+                    "created_at"?: string,"id"?: string,"item_id"?: string,"offset_days"?: number,"sort_order"?: number,"title"?: string
                   }
                   Relationships: [
                     {
@@ -301,17 +301,23 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "created_at": string,"display_name": string,"email": string,"household_id": string,"id": string,"theme": string
+                    "created_at": string,"default_hat_id": string | null,"default_item_type": string | null,"display_name": string,"email": string,"household_id": string,"id": string,"theme": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"display_name": string,"email": string,"household_id": string,"id": string,"theme"?: string
+                    "created_at"?: string,"default_hat_id"?: string | null,"default_item_type"?: string | null,"display_name": string,"email": string,"household_id": string,"id": string,"theme"?: string
                   }
                   Update: {
-                    "created_at"?: string,"display_name"?: string,"email"?: string,"household_id"?: string,"id"?: string,"theme"?: string
+                    "created_at"?: string,"default_hat_id"?: string | null,"default_item_type"?: string | null,"display_name"?: string,"email"?: string,"household_id"?: string,"id"?: string,"theme"?: string
                   }
                   Relationships: [
                     {
+      foreignKeyName: "profiles_default_hat_id_fkey"
+      columns: ["default_hat_id"]
+isOneToOne: false
+      referencedRelation: "hats"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "profiles_household_id_fkey"
       columns: ["household_id"]
 isOneToOne: false

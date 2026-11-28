@@ -1,5 +1,5 @@
 import type { ItemType } from "@/lib/occurrences";
-import { fromRrule, type Recurrence } from "@/lib/recurrence/presets";
+import { defaultRecurrence, fromRrule, type Recurrence } from "@/lib/recurrence/presets";
 import type { ItemRow, PrepStepRow } from "@/lib/items/describe";
 import type { HatRow } from "@/lib/items/queries";
 import type { Database } from "@/lib/db/database.types";
@@ -49,7 +49,7 @@ let keySeq = 0;
 export const newKey = () => `k${++keySeq}`;
 
 export function draftFromOffset(id: string | undefined, title: string, offsetDays: number): PrepStepDraft {
-  const weeks = offsetDays % 7 === 0;
+  const weeks = offsetDays > 0 && offsetDays % 7 === 0;
   return { key: newKey(), id, title, amount: String(weeks ? offsetDays / 7 : offsetDays), unit: weeks ? "weeks" : "days" };
 }
 
@@ -71,7 +71,8 @@ export function blankValues(opts: { type: ItemType; date: string | null; hats: H
     allDay: true,
     startTime: "",
     endTime: "",
-    repeat: null,
+    // Same default the editor applies when switching to Recurring.
+    repeat: opts.type === "recurring" && opts.date ? defaultRecurrence("monthlyDay", opts.date) : null,
     rruleUntil: "",
     priority: "",
     prepSteps: [],

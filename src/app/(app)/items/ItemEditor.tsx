@@ -384,7 +384,7 @@ export function ItemEditor({
       {dated && (
         <section>
           <h2 className="text-sm font-medium text-slate-700">Prep steps</h2>
-          <p className="text-xs text-slate-500">Things to start before the date, e.g. &ldquo;Shop quotes, 6 weeks before&rdquo;.</p>
+          <p className="text-xs text-slate-500">Things to start before the date, e.g. &ldquo;Shop quotes, 6 weeks before&rdquo;. Use 0 for a checklist on the day itself.</p>
           {errors.prepSteps && <p role="alert" className="mt-1 text-sm text-red-700">{errors.prepSteps}</p>}
           <ul className="mt-2 space-y-2">
             {v.prepSteps.map((s, i) => {
@@ -402,7 +402,7 @@ export function ItemEditor({
                   <input
                     aria-label="How long before"
                     type="number"
-                    min={1}
+                    min={0}
                     className={`${inputCls} w-20`}
                     value={s.amount}
                     onChange={(e) => updateStep(s.key, { amount: e.target.value })}

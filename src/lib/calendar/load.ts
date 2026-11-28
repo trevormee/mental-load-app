@@ -52,7 +52,7 @@ export async function loadCalendarEntries(
   // Completions are keyed by the *original* occurrence date; a prep step's key can be up to
   // MAX_PREP_OFFSET_DAYS after the range, and a moved occurrence's key can lie outside it.
   const [steps, overrides, completions, hats] = await Promise.all([
-    supabase.from("prep_steps").select("*").in("item_id", ids),
+    supabase.from("prep_steps").select("*").in("item_id", ids).order("sort_order"),
     supabase.from("occurrence_overrides").select("*").in("item_id", ids),
     supabase
       .from("completions")

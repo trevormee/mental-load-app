@@ -21,7 +21,7 @@ export async function loadItem(supabase: Supabase, id: string) {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
   const [item, steps, overrides, completions, goal, checkins] = await Promise.all([
     supabase.from("items").select("*").eq("id", id).maybeSingle(),
-    supabase.from("prep_steps").select("*").eq("item_id", id).order("offset_days", { ascending: false }),
+    supabase.from("prep_steps").select("*").eq("item_id", id).order("offset_days", { ascending: false }).order("sort_order"),
     supabase.from("occurrence_overrides").select("*").eq("item_id", id).order("occurrence_date"),
     supabase.from("completions").select("id, prep_step_id, occurrence_date, completed_by, completed_at, note").eq("item_id", id),
     supabase.from("goals").select("*").eq("item_id", id).maybeSingle(),
