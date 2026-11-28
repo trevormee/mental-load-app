@@ -40,15 +40,15 @@ function GoalChart({ goal, summary }: { goal: Goal; summary: ReturnType<typeof e
       <svg viewBox={`0 0 ${g.width} ${g.height}`} className="h-auto w-full max-w-xl min-w-[300px]" role="img" aria-label="Progress chart: readings compared with the target">
         {g.yTicks.map((t) => (
           <g key={t.y}>
-            <line x1={44} x2={g.width - 44} y1={t.y} y2={t.y} stroke="#e2e8f0" />
+            <line x1={44} x2={g.width - 44} y1={t.y} y2={t.y} style={{ stroke: "var(--color-slate-200)" }} />
             <text x={40} y={t.y + 4} textAnchor="end" className="fill-slate-500 text-[13px]">
               {(Math.round(t.value * 10) / 10).toLocaleString("en-US")}
             </text>
           </g>
         ))}
         {g.band && <rect x={44} width={g.width - 88} y={g.band.yTop} height={g.band.yBottom - g.band.yTop} className="fill-green-100" />}
-        {!g.band && targetPts.length > 1 && <path d={line(targetPts)} fill="none" stroke="#94a3b8" strokeWidth={2} strokeDasharray="6 5" />}
-        <path d={line(g.points)} fill="none" stroke="#0f172a" strokeWidth={2.5} />
+        {!g.band && targetPts.length > 1 && <path d={line(targetPts)} fill="none" style={{ stroke: "var(--color-slate-400)" }} strokeWidth={2} strokeDasharray="6 5" />}
+        <path d={line(g.points)} fill="none" style={{ stroke: "var(--color-slate-900)" }} strokeWidth={2.5} />
         {g.points.map((p, i) => (
           <g key={i}>
             <circle cx={p.x} cy={p.y} r={5} className={p.met === null ? "fill-slate-400" : p.met ? "fill-green-600" : "fill-amber-500"}>
@@ -103,7 +103,7 @@ export function GoalCard({
       {showTitle && (
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="flex items-center gap-2 text-lg font-semibold">
-            {hat && <HatDot color={hat.color} />}
+            {hat && <HatDot hat={hat} />}
             <Link href={`/items/${item.id}`} className="hover:underline">
               {item.title}
             </Link>

@@ -115,7 +115,7 @@ export default async function DonePage({ searchParams }: { searchParams: Promise
           </Link>
           {hats.map((h) => (
             <Link key={h.id} href={hrefWith(sp, { hat: h.id })} className={chip(hatId === h.id)}>
-              <HatDot color={h.color} />
+              <HatDot hat={h} />
               {h.name}
             </Link>
           ))}
@@ -150,7 +150,7 @@ export default async function DonePage({ searchParams }: { searchParams: Promise
                   const hat = hatById.get(r.hatId);
                   return (
                     <li key={r.id} className="flex items-start gap-3 px-4 py-2.5">
-                      {hat && <HatDot color={hat.color} className="mt-1.5" />}
+                      {hat && <HatDot hat={hat} className="mt-1.5" />}
                       <div className="min-w-0 flex-1">
                         <Link href={`/items/${r.itemId}`} className="font-medium break-words hover:underline">
                           {r.prepTitle ? (

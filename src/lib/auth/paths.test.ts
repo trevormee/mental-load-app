@@ -16,6 +16,14 @@ describe("isPublicPath", () => {
     expect(isPublicPath("/loginx")).toBe(false);
     expect(isPublicPath("/auth/other")).toBe(false);
   });
+
+  it("service worker and cron are public (cron checks CRON_SECRET itself); other APIs aren't", () => {
+    expect(isPublicPath("/sw.js")).toBe(true);
+    expect(isPublicPath("/api/cron/daily")).toBe(true);
+    expect(isPublicPath("/api/export")).toBe(false);
+    expect(isPublicPath("/api/calendar")).toBe(false);
+    expect(isPublicPath("/api/cronjob")).toBe(false);
+  });
 });
 
 describe("safeNextPath", () => {

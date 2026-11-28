@@ -102,6 +102,18 @@ in every view. (Phase 1: Settings → Hats edits name/color/default visibility, 
 deletes a hat only when no item uses it, including items the editor can't see. Changing a
 hat's default doesn't change existing items.)
 
+*Added 2026-11-19:*
+- **Look:** colors are picked from 10 base swatches (Slate, Red, Orange, Amber, Green, Teal,
+  Cyan, Blue, Violet, Pink; `src/lib/hats/appearance.ts`) plus a "custom" swatch. A hat can
+  also have an emoji **icon** from a curated grid (e.g. 🐶 for Pets), shown instead of the
+  color dot or on a tinted circle of the hat color (`show_color`). Icons prefix calendar
+  event titles, the hat dropdown and push notifications.
+- **Info only:** a hat can be marked *info only* (e.g. a Holidays hat): its items' main
+  occurrences show "Info only" instead of "Mark done", never appear in *Needs attention*, and
+  don't count toward heavy weeks. Unlike default visibility, this applies to existing items
+  too. Each item can override it (`items.info_only`: null = follow the hat, true/false =
+  override). Prep steps of info-only items (e.g. "Order turkey") still need a check-off.
+
 ### 3.5 Visibility & sharing
 
 - Every item is `private` (owner only) or `shared` (all household members).
@@ -124,12 +136,14 @@ and **RLS enabled**. Times are `timestamptz`; all-day dates are `date`.
 ```sql
 -- Household & membership
 households      (id, name, timezone text default 'America/Chicago')
-profiles        (id = auth.users.id, display_name, email, household_id fk)
+profiles        (id = auth.users.id, display_name, email, household_id fk,
+                 theme text default 'system' check in ('system','light','dark'))   -- 2026-11-19
 household_invites (id, household_id, email, token, expires_at, accepted_at)
 
 -- Categories
 hats            (id, household_id, name, color, default_visibility text check in ('private','shared'),
-                 sort_order int)
+                 sort_order int,
+                 icon text null, show_color bool default true, info_only bool default false)  -- 2026-11-19
 
 -- Items
 items           (id, household_id, owner_id fk profiles, assigned_to fk profiles null,
@@ -180,6 +194,10 @@ newsletter_prefs (user_id pk, daily_in_app bool default true, weekly_in_app bool
                  daily_email bool default false, weekly_email bool default true,
                  monthly_email bool default true, yearly_email bool default true,
                  ai_summary_daily bool default false, ai_summary_other bool default true)
+
+-- Web push (2026-11-19): one row per user per browser/device; owner-only RLS, no client UPDATE
+push_subscriptions (id, user_id fk profiles, endpoint text unique per user (https only),
+                 p256dh text, auth text, user_agent text, last_daily_on date)
 
 -- AI cost tracking
 ai_usage        (id, user_id, feature text, model text, input_tokens int, output_tokens int,
@@ -266,7 +284,8 @@ ai_usage        (id, user_id, feature text, model text, input_tokens int, output
   and server; it normalizes per type (e.g. deadlines drop times, backlog/goal drop dates and
   prep steps) and mirrors the DB CHECKs. Single-day end time must be after start time.
 - Recurrence presets: daily, weekly (days), monthly on day N (or last day), monthly on the
-  Nth weekday (1st–4th/last), yearly, plus custom RRULE. Stored rules that don't exactly match
+  Nth weekday (1st–4th/last), yearly on a date, yearly on the Nth weekday of a month
+  (`FREQ=YEARLY;BYMONTH=11;BYDAY=4TH` — Thanksgiving, Memorial Day; added 2026-11-19), plus custom RRULE. Stored rules that don't exactly match
   a preset are shown and kept as custom. Repeat end uses `rrule_until`, not UNTIL.
 - Saving syncs prep steps by id (kept steps keep their completions; removed steps delete
   theirs). A failed prep-step save on create rolls back the new item.
@@ -402,6 +421,11 @@ See §6.
   `email`); the button link still works for browsers.
 - **Phase 3:** service worker; offline read-only cached view of the current week; web push
   notifications (iOS requires the app to be installed to the home screen first, iOS 16.4+).
+- *Push implemented 2026-11-19:* `public/sw.js` (push + notification click → opens the app;
+  no caching yet), Settings → Notifications per device (turn on/off, send a test; explains the
+  iPhone home-screen requirement and blocked permissions), VAPID via the `web-push` package.
+  One morning summary per day from the daily cron (§8); timed reminders would need a more
+  frequent scheduler than Vercel Hobby allows.
 
 ### F11. Review views (Phase 2) ✅
 
@@ -444,6 +468,16 @@ editions (Phase 3) and AI summaries (Phase 5) reuse it unchanged.
 - Show: Everyone / Mine / <partner>'s / Shared (same rules as the calendar).
 - "Review" is the first tab and the **home page** (decided 2026-11-17): sign-in, `/`, the logo
   and the home-screen icon (`start_url`) all open Review.
+
+### F12. Appearance (2026-11-19)
+
+- **Theme:** Settings → Account → Theme: Match device / Light / Dark, saved per account
+  (`profiles.theme`). The app layout sets `data-theme` on its wrapper; `globals.css` remaps
+  Tailwind's palette variables in dark mode (neutral scale inverted, accents mirrored and
+  softened), so components keep using normal utility classes. Hat colors stay as chosen.
+  Pages outside the app (login, install) follow the device.
+- **Header:** on tablets/desktops Settings is a gear icon with a "Settings" tooltip between the
+  display name and Sign out (no longer in the top nav). Phones keep the Settings tab.
 
 ---
 
@@ -520,6 +554,13 @@ Controls:
 - The job, per user: compute the local date in the household timezone; always build the daily
   edition; also weekly if local Sunday; monthly if local 1st; yearly if Jan 1. Skip editions
   that already exist (idempotent). Send emails per prefs.
+- *Implemented 2026-11-19 (push only):* `vercel.json` + `src/app/api/cron/daily/route.ts`. For
+  each push subscription not yet sent today (household-local `last_daily_on`), it loads that
+  user's entries with the service role, scoped like `items_select` (own + household shared),
+  builds the morning push (`src/lib/push/daily.ts`: today's not-done items and prep steps,
+  skipping items assigned to someone else, plus an overdue count; nothing on empty days), and
+  deletes subscriptions the push service reports gone (404/410). Failed sends retry next run.
+  Newsletter editions and email digests will be added to the same job.
 - Side benefit: the daily DB activity keeps the Supabase free project from auto-pausing
   (free projects pause after ~7 days of low activity).
 - Design so the scheduler can be swapped (e.g. GitHub Actions or Supabase pg_cron) without
@@ -655,6 +696,9 @@ AI_ENABLED=true
 AI_MONTHLY_BUDGET_USD=2.00
 APP_TIMEZONE=America/Chicago
 ALLOWED_EMAILS=                   # optional sign-in allowlist (comma-separated)
+NEXT_PUBLIC_VAPID_PUBLIC_KEY=     # web push; public by design. Generate: npx web-push generate-vapid-keys
+VAPID_PRIVATE_KEY=                # server only
+VAPID_SUBJECT=                    # contact for push services, e.g. https://mindclear.app
 ```
 
 ---

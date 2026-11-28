@@ -5,18 +5,21 @@ import { APP_NAME } from "@/lib/config";
 import { signOut } from "../actions";
 import { isPendingInvite } from "@/lib/auth/joined";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { pushConfigured } from "@/lib/push/server";
+import { PushSettings } from "./PushSettings";
 import { HouseholdMembers, type MemberView } from "./HouseholdMembers";
-import { DisplayNameForm, HatsEditor } from "./SettingsForms";
+import type { Theme } from "@/lib/theme";
+import { DisplayNameForm, HatsEditor, ThemeForm } from "./SettingsForms";
 
 export const metadata: Metadata = { title: "Settings" };
 
 export default async function SettingsPage() {
   const { userId, supabase } = await requireUserId();
   const [{ data: profile }, { data: household }, { data: members }, { data: hats }] = await Promise.all([
-    supabase.from("profiles").select("display_name, email").eq("id", userId).single(),
+    supabase.from("profiles").select("display_name, email, theme").eq("id", userId).single(),
     supabase.from("households").select("name, timezone").single(),
     supabase.from("profiles").select("id, display_name, email").order("display_name"),
-    supabase.from("hats").select("id, name, color, default_visibility").order("sort_order"),
+    supabase.from("hats").select("id, name, color, icon, show_color, info_only, default_visibility").order("sort_order"),
   ]);
 
   // Who was invited but hasn't joined yet (Auth admin API; only my household's members, from RLS above).
@@ -42,6 +45,10 @@ export default async function SettingsPage() {
           </dd>
           <dt className="text-slate-500">Email</dt>
           <dd>{profile?.email}</dd>
+          <dt className="text-slate-500">Theme</dt>
+          <dd>
+            <ThemeForm initial={(profile?.theme as Theme | undefined) ?? "system"} />
+          </dd>
         </dl>
       </section>
 
@@ -64,9 +71,17 @@ export default async function SettingsPage() {
             id: h.id,
             name: h.name,
             color: h.color,
+            icon: h.icon,
+            showColor: h.show_color,
+            infoOnly: h.info_only,
             defaultVisibility: h.default_visibility as "private" | "shared",
           }))}
         />
+      </section>
+
+      <section className="rounded-lg border border-slate-200 bg-white p-4">
+        <h2 className="font-medium">Notifications</h2>
+        <PushSettings configured={pushConfigured()} />
       </section>
 
       <section className="rounded-lg border border-slate-200 bg-white p-4">

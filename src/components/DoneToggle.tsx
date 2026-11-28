@@ -10,6 +10,7 @@ export function DoneToggle({
   doneByName,
   size = "md",
   allowNote = false,
+  infoOnly = false,
   onChanged,
 }: {
   target: CompletionTarget;
@@ -17,6 +18,8 @@ export function DoneToggle({
   doneByName?: string | null;
   size?: "sm" | "md";
   allowNote?: boolean;
+  /** Informational date (e.g. a holiday): nothing to check off. */
+  infoOnly?: boolean;
   onChanged: (done: boolean) => void;
 }) {
   const [pending, start] = useTransition();
@@ -24,6 +27,15 @@ export function DoneToggle({
   const [noteOpen, setNoteOpen] = useState(false);
   const [note, setNote] = useState("");
   const pad = size === "sm" ? "px-2 py-0.5 text-xs" : "px-3 py-1.5 text-sm";
+
+  // Already-checked info-only dates (from before the setting) still show Done/Undo below.
+  if (infoOnly && !done) {
+    return (
+      <span title="Nothing to check off — change this in the item or its hat" className={`inline-flex items-center rounded-md bg-slate-100 text-slate-600 ${pad}`}>
+        Info only
+      </span>
+    );
+  }
 
   function run(next: boolean) {
     setError(null);

@@ -19,6 +19,8 @@ export type Recurrence =
   | { kind: "monthlyDay"; interval: number; day: number }
   | { kind: "monthlyWeekday"; interval: number; nth: Nth; weekday: Weekday }
   | { kind: "yearly"; interval: number }
+  /** e.g. Thanksgiving: the 4th Thursday of November. `month` is 1–12. */
+  | { kind: "yearlyWeekday"; interval: number; month: number; nth: Nth; weekday: Weekday }
   | { kind: "custom"; rrule: string };
 
 export type RecurrenceKind = Recurrence["kind"];
@@ -29,6 +31,11 @@ const WEEKDAY_NAMES: Record<Weekday, string> = {
 const WEEKDAY_SHORT: Record<Weekday, string> = {
   MO: "Mon", TU: "Tue", WE: "Wed", TH: "Thu", FR: "Fri", SA: "Sat", SU: "Sun",
 };
+
+export const MONTH_NAMES = [
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December",
+] as const;
 
 export function weekdayName(d: Weekday, short = false): string {
   return short ? WEEKDAY_SHORT[d] : WEEKDAY_NAMES[d];
@@ -62,6 +69,8 @@ export function defaultRecurrence(kind: RecurrenceKind, startDate: ISODate): Rec
       return { kind, interval: 1, nth: nthOfMonth(startDate), weekday: weekdayOf(startDate) };
     case "yearly":
       return { kind, interval: 1 };
+    case "yearlyWeekday":
+      return { kind, interval: 1, month: isoToUTCDate(startDate).getUTCMonth() + 1, nth: nthOfMonth(startDate), weekday: weekdayOf(startDate) };
     case "custom":
       return { kind, rrule: "FREQ=MONTHLY" };
   }
@@ -82,6 +91,8 @@ export function toRrule(r: Recurrence): string {
       return `FREQ=MONTHLY${interval(r.interval)};BYDAY=${r.nth}${r.weekday}`;
     case "yearly":
       return `FREQ=YEARLY${interval(r.interval)}`;
+    case "yearlyWeekday":
+      return `FREQ=YEARLY${interval(r.interval)};BYMONTH=${r.month};BYDAY=${r.nth}${r.weekday}`;
     case "custom":
       return r.rrule.trim().replace(/^RRULE:/i, "");
   }
@@ -123,6 +134,13 @@ export function fromRrule(rrule: string): Recurrence {
     }
   } else if (o.freq === RRule.YEARLY && only("freq", "interval")) {
     result = { kind: "yearly", interval: iv };
+  } else if (o.freq === RRule.YEARLY && only("freq", "interval", "bymonth", "byweekday") && days.length === 1) {
+    const months = Array.isArray(o.bymonth) ? o.bymonth : [o.bymonth];
+    const d = asWeekday(days[0]);
+    const m = months[0];
+    if (months.length === 1 && typeof m === "number" && m >= 1 && m <= 12 && d && d.n !== undefined && [1, 2, 3, 4, -1].includes(d.n)) {
+      result = { kind: "yearlyWeekday", interval: iv, month: m, nth: d.n as Nth, weekday: WEEKDAYS[d.weekday]! };
+    }
   }
   // Only accept the preset if it rebuilds the same rule (guards against parser quirks).
   return result && sameRule(toRrule(result), custom.rrule) ? result : custom;
@@ -168,6 +186,8 @@ export function describeRecurrence(r: Recurrence, startDate?: ISODate | null): s
       return startDate
         ? `${every(r.interval, "year", "Yearly")} on ${formatISODate(startDate, "MMM d")}`
         : every(r.interval, "year", "Yearly");
+    case "yearlyWeekday":
+      return `${every(r.interval, "year", "Yearly")} on the ${ordinal(r.nth)} ${weekdayName(r.weekday)} of ${MONTH_NAMES[r.month - 1]}`;
     case "custom": {
       try {
         const text = RRule.fromString(toRrule(r)).toText();

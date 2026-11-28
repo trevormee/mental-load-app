@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  MONTH_NAMES,
   WEEKDAYS,
   defaultRecurrence,
   describeRecurrence,
@@ -18,7 +19,8 @@ const KIND_LABELS: Record<RecurrenceKind, string> = {
   weekly: "Weekly",
   monthlyDay: "Monthly on a date",
   monthlyWeekday: "Monthly on a weekday",
-  yearly: "Yearly",
+  yearly: "Yearly on a date",
+  yearlyWeekday: "Yearly on a weekday (e.g. Thanksgiving)",
   custom: "Custom (RRULE)",
 };
 
@@ -29,6 +31,7 @@ const UNIT: Record<Exclude<RecurrenceKind, "custom">, string> = {
   monthlyDay: "month",
   monthlyWeekday: "month",
   yearly: "year",
+  yearlyWeekday: "year",
 };
 
 export function RecurrencePicker({
@@ -99,7 +102,7 @@ export function RecurrencePicker({
             </>
           )}
 
-          {value.kind === "monthlyWeekday" && (
+          {(value.kind === "monthlyWeekday" || value.kind === "yearlyWeekday") && (
             <>
               <span>on the</span>
               <select
@@ -126,6 +129,23 @@ export function RecurrencePicker({
                   </option>
                 ))}
               </select>
+              {value.kind === "yearlyWeekday" && (
+                <>
+                  <span>of</span>
+                  <select
+                    aria-label="Month"
+                    className={`${inputCls} w-auto`}
+                    value={value.month}
+                    onChange={(e) => onChange({ ...value, month: Number(e.target.value) })}
+                  >
+                    {MONTH_NAMES.map((m, i) => (
+                      <option key={m} value={i + 1}>
+                        {m}
+                      </option>
+                    ))}
+                  </select>
+                </>
+              )}
             </>
           )}
         </div>

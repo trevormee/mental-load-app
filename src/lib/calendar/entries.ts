@@ -19,6 +19,8 @@ export interface EntryItemInfo {
   visibility: "private" | "shared";
   /** Has an RRULE, so single dates can be skipped/moved. */
   repeats: boolean;
+  /** Informational (e.g. a holiday): the main occurrence has no check-off. Prep steps still do. */
+  infoOnly?: boolean;
 }
 
 export interface CalendarEntry {
@@ -49,6 +51,8 @@ export interface CalendarEntry {
   /** Checked off? `doneBy` is the completer's user id. */
   done: boolean;
   doneBy: string | null;
+  /** Nothing to check off (informational occurrence); never true for prep steps. */
+  infoOnly: boolean;
 }
 
 /** completionKey → completed_by. */
@@ -73,6 +77,7 @@ export function occurrenceEntry(o: Occurrence, item: EntryItemInfo, done: Comple
     prepStepId: null,
     done: doneBy !== null,
     doneBy,
+    infoOnly: item.infoOnly ?? false,
   };
   if (o.allDay) {
     return { ...base, start: o.date, end: addDays(o.endDate, 1), allDay: true };
@@ -116,6 +121,7 @@ export function prepEntry(p: PrepOccurrence, item: EntryItemInfo, done: Completi
     prepStepId: p.prepStepId,
     done: doneBy !== null,
     doneBy,
+    infoOnly: false,
   };
 }
 

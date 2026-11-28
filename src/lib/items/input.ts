@@ -51,6 +51,7 @@ const rawSchema = z.object({
   hatId: z.uuid("Pick a hat"),
   visibility: z.enum(["private", "shared"]),
   assignedTo: z.uuid().nullish(),
+  infoOnly: z.boolean().nullish(),
   startDate: nullableString,
   endDate: nullableString,
   startTime: nullableString,
@@ -80,6 +81,8 @@ export interface ItemInput {
   hatId: string;
   visibility: "private" | "shared";
   assignedTo: string | null;
+  /** null = follow the hat; true = informational (no check-off); false = always needs check-off. */
+  infoOnly: boolean | null;
   startDate: ISODate | null;
   endDate: ISODate | null;
   startTime: WallTime | null;
@@ -117,6 +120,7 @@ export function parseItemInput(raw: unknown): ParseResult {
     hatId: r.hatId,
     visibility: r.visibility,
     assignedTo: r.assignedTo ?? null,
+    infoOnly: dated ? (r.infoOnly ?? null) : null,
     startDate: dated ? r.startDate : null,
     endDate: r.type === "event" || r.type === "recurring" ? r.endDate : null,
     startTime: r.type === "event" || r.type === "recurring" ? r.startTime : null,
@@ -188,6 +192,7 @@ export function toItemRow(v: ItemInput) {
     hat_id: v.hatId,
     visibility: v.visibility,
     assigned_to: v.assignedTo,
+    info_only: v.infoOnly,
     start_date: v.startDate,
     end_date: v.endDate,
     start_time: v.startTime,

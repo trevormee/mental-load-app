@@ -25,6 +25,8 @@ export interface EditorValues {
   /** True once the user picks visibility explicitly; until then it follows the hat. */
   visibilityTouched: boolean;
   assignedTo: string;
+  /** "hat" follows the hat's setting; "yes"/"no" overrides it (yes = info only, no check-off). */
+  infoOnly: "hat" | "yes" | "no";
   startDate: string;
   multiDay: boolean;
   endDate: string;
@@ -62,6 +64,7 @@ export function blankValues(opts: { type: ItemType; date: string | null; hats: H
     visibility: (hat?.default_visibility as "private" | "shared") ?? "private",
     visibilityTouched: false,
     assignedTo: "",
+    infoOnly: "hat",
     startDate: opts.date ?? "",
     multiDay: false,
     endDate: "",
@@ -91,6 +94,7 @@ export function valuesFromRow(item: ItemRow, steps: PrepStepRow[], goal: GoalRow
     visibility: item.visibility as "private" | "shared",
     visibilityTouched: true,
     assignedTo: item.assigned_to ?? "",
+    infoOnly: item.info_only === null ? "hat" : item.info_only ? "yes" : "no",
     startDate: item.start_date ?? "",
     multiDay: item.end_date !== null,
     endDate: item.end_date ?? "",

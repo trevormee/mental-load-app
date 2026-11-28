@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireUserId } from "@/lib/auth/session";
+import { THEMES, type Theme } from "@/lib/theme";
 
 export type SettingsResult = { ok: true } | { ok: false; message: string };
 
@@ -35,10 +36,23 @@ export async function updateDisplayName(name: string): Promise<SettingsResult> {
   return { ok: true };
 }
 
+export async function updateTheme(theme: Theme): Promise<SettingsResult> {
+  const { userId, supabase } = await requireUserId();
+  const parsed = z.enum(THEMES).safeParse(theme);
+  if (!parsed.success) return { ok: false, message: "Pick light, dark or system." };
+  const { error } = await supabase.from("profiles").update({ theme: parsed.data }).eq("id", userId);
+  if (error) return fail(error.code, "Couldn't save your theme.");
+  revalidateAll();
+  return { ok: true };
+}
+
 const hatSchema = z.object({
   id: z.uuid().optional(),
   name: z.string().trim().min(1, "Enter a hat name").max(30, "Keep hat names under 30 characters"),
   color: z.string().regex(/^#[0-9a-fA-F]{6}$/, "Pick a color"),
+  icon: z.string().trim().max(16, "Pick one emoji").nullish(),
+  showColor: z.boolean().default(true),
+  infoOnly: z.boolean().default(false),
   defaultVisibility: z.enum(["private", "shared"]),
 });
 export type HatInput = z.input<typeof hatSchema>;
@@ -48,7 +62,14 @@ export async function saveHat(input: HatInput): Promise<SettingsResult> {
   const parsed = hatSchema.safeParse(input);
   if (!parsed.success) return { ok: false, message: parsed.error.issues[0]!.message };
   const h = parsed.data;
-  const row = { name: h.name, color: h.color.toLowerCase(), default_visibility: h.defaultVisibility };
+  const row = {
+    name: h.name,
+    color: h.color.toLowerCase(),
+    icon: h.icon ? h.icon : null,
+    show_color: h.showColor,
+    info_only: h.infoOnly,
+    default_visibility: h.defaultVisibility,
+  };
 
   if (h.id) {
     const { data, error } = await supabase.from("hats").update(row).eq("id", h.id).select("id");

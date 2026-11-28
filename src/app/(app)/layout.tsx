@@ -3,14 +3,16 @@ import { DEFAULT_AFTER_LOGIN } from "@/lib/auth/paths";
 import { requireUserId } from "@/lib/auth/session";
 import { APP_NAME } from "@/lib/config";
 import { signOut } from "./actions";
-import { NavLinks, TabBar } from "./NavLinks";
+import { NavLinks, SettingsGear, TabBar } from "./NavLinks";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const { userId, supabase } = await requireUserId();
-  const { data: profile } = await supabase.from("profiles").select("display_name").eq("id", userId).single();
+  const { data: profile } = await supabase.from("profiles").select("display_name, theme").eq("id", userId).single();
+  const theme = profile?.theme === "light" || profile?.theme === "dark" ? profile.theme : "system";
 
   return (
-    <div className="min-h-dvh">
+    // data-theme drives the palette in globals.css (dark / light / follow the device).
+    <div className="min-h-dvh" data-theme={theme}>
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur" style={{ paddingTop: "env(safe-area-inset-top)" }}>
         <div className="mx-auto flex max-w-6xl items-center gap-4 px-4 py-2.5 sm:py-3">
           <Link href={DEFAULT_AFTER_LOGIN} className="font-semibold">
@@ -27,8 +29,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           >
             +
           </Link>
-          <div className="hidden items-center gap-3 text-sm sm:flex">
-            <span className="text-slate-600">{profile?.display_name}</span>
+          <div className="hidden items-center gap-1 text-sm sm:flex">
+            <span className="mr-1 text-slate-600">{profile?.display_name}</span>
+            <SettingsGear />
             <form action={signOut}>
               <button type="submit" className="rounded-md px-2 py-1 text-slate-700 hover:bg-slate-100">
                 Sign out

@@ -8,6 +8,10 @@ const PUBLIC_PATHS = [
   "/manifest.webmanifest",
   "/icon",
   "/apple-icon",
+  // Service worker script (push notifications).
+  "/sw.js",
+  // Vercel cron; the route checks CRON_SECRET itself.
+  "/api/cron",
 ];
 
 export function isPublicPath(pathname: string): boolean {
