@@ -17,8 +17,11 @@ import { resetOccurrence } from "@/app/(app)/items/occurrenceActions";
 import { OccurrenceDialog } from "./OccurrenceDialog";
 import {
   DEFAULT_FILTERS,
+  checklistOf,
+  checklistsByOccurrence,
   filtersToParams,
   matchesFilters,
+  onCalendar,
   type CalendarEntry,
   type CalendarFilters,
   type CalendarView as View,
@@ -111,6 +114,8 @@ export default function CalendarView({
   const hatById = useMemo(() => new Map(hats.map((h) => [h.id, h])), [hats]);
   const reloading = loaded !== null && loaded.key !== reloadKey;
   const selected = loaded?.entries.find((e) => e.id === selectedId) ?? null;
+  const checklists = useMemo(() => checklistsByOccurrence(loaded?.entries ?? []), [loaded]);
+  const nameOf = (id: string | null) => (id === null ? null : id === me ? "you" : (members.find((m) => m.id === id)?.display_name ?? null));
 
   function onOccurrenceChanged(change: OccurrenceChange) {
     const entry = loaded?.entries.find((e) => e.itemId === change.itemId && e.occurrenceDate === change.occurrenceDate);
@@ -135,14 +140,16 @@ export default function CalendarView({
   const events: EventInput[] = useMemo(() => {
     if (!loaded) return [];
     return loaded.entries
-      .filter((e) => matchesFilters(e, filters, me))
+      .filter((e) => onCalendar(e) && matchesFilters(e, filters, me))
       .map((e) => {
         const hat = hatById.get(e.hatId);
         const color = hat?.color ?? "#64748b";
         const prep = e.kind === "prep";
+        const list = checklistOf(checklists, e);
+        const progress = list.length ? ` (${list.filter((c) => c.done).length}/${list.length})` : "";
         return {
           id: e.id,
-          title: `${e.done ? "✓ " : ""}${hatPrefix(hat)}${e.title}${e.moved ? " (moved)" : ""}`,
+          title: `${e.done ? "✓ " : ""}${hatPrefix(hat)}${e.title}${progress}${e.moved ? " (moved)" : ""}`,
           start: e.start,
           end: e.end ?? undefined,
           allDay: e.allDay,
@@ -154,7 +161,7 @@ export default function CalendarView({
           extendedProps: { itemId: e.itemId },
         };
       });
-  }, [loaded, filters, me, hatById]);
+  }, [loaded, filters, me, hatById, checklists]);
 
   const toggle = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
   const others = members.filter((m) => m.id !== me);
@@ -251,7 +258,9 @@ export default function CalendarView({
           entry={selected}
           hatName={hatById.get(selected.hatId)?.name ?? ""}
           hat={hatById.get(selected.hatId) ?? { color: "#64748b", icon: null, show_color: true }}
-          doneByName={selected.doneBy ? (selected.doneBy === me ? "you" : (members.find((m) => m.id === selected.doneBy)?.display_name ?? null)) : null}
+          doneByName={nameOf(selected.doneBy)}
+          checklist={selected.kind === "occurrence" ? checklistOf(checklists, selected) : []}
+          nameOf={nameOf}
           onDoneChanged={() => setReloadKey((k) => k + 1)}
           onClose={() => setSelectedId(null)}
           onChanged={onOccurrenceChanged}
@@ -312,7 +321,7 @@ export default function CalendarView({
         />
       </div>
       <p className="text-xs text-slate-500">
-        Times are shown in the household timezone. Click a day to add an item there. Dashed entries are prep steps.
+        Times are shown in the household timezone. Click a day to add an item there. Dashed entries are prep steps; (1/3) shows checklist progress.
       </p>
     </div>
   );

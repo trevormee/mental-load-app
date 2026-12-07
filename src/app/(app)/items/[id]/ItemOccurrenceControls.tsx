@@ -34,7 +34,7 @@ export function UndoSkipButton({ itemId, occurrenceDate }: { itemId: string; occ
 }
 
 /** Done toggle on the item page; refreshes the server-rendered page after a change. */
-export function ItemDoneToggle(props: { target: CompletionTarget; done: boolean; doneByName?: string | null; size?: "sm" | "md"; allowNote?: boolean; infoOnly?: boolean }) {
+export function ItemDoneToggle(props: { target: CompletionTarget; done: boolean; doneByName?: string | null; size?: "sm" | "md"; allowNote?: boolean; infoOnly?: boolean; doneWithParent?: boolean }) {
   const router = useRouter();
   return <DoneToggle {...props} onChanged={() => router.refresh()} />;
 }

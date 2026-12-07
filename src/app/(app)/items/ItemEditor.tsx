@@ -11,7 +11,7 @@ import { expandItem, expandPrepSteps, type ItemType } from "@/lib/occurrences";
 import { defaultRecurrence, toRrule } from "@/lib/recurrence/presets";
 import { describeGoal, type GoalDirection, type GoalPeriod } from "@/lib/goals/goals";
 import { saveItem, type SaveItemState } from "./actions";
-import { newKey, type EditorValues, type PrepStepDraft } from "./editorState";
+import { newKey, type ChecklistDraft, type EditorValues, type PrepStepDraft } from "./editorState";
 import { RecurrencePicker } from "./RecurrencePicker";
 import { Field, inputCls } from "./ui";
 
@@ -55,7 +55,11 @@ function toPayload(v: EditorValues) {
     rrule: v.repeat ? toRrule(v.repeat) : null,
     rruleUntil: v.rruleUntil || null,
     priority: v.priority === "" ? null : Number(v.priority),
-    prepSteps: v.prepSteps.map((s) => ({ ...(s.id ? { id: s.id } : {}), title: s.title, offsetDays: stepOffsetDays(s) })),
+    // Prep steps first, then the checklist (offset 0); the order becomes each step's sort_order.
+    prepSteps: [
+      ...v.prepSteps.map((s) => ({ ...(s.id ? { id: s.id } : {}), title: s.title, offsetDays: stepOffsetDays(s) })),
+      ...v.checklist.map((c) => ({ ...(c.id ? { id: c.id } : {}), title: c.title, offsetDays: 0 })),
+    ],
     goal:
       v.type === "goal"
         ? {
@@ -124,6 +128,10 @@ export function ItemEditor({
 
   function updateStep(key: string, patch: Partial<PrepStepDraft>) {
     set("prepSteps", v.prepSteps.map((s) => (s.key === key ? { ...s, ...patch } : s)));
+  }
+
+  function updateCheck(key: string, patch: Partial<ChecklistDraft>) {
+    set("checklist", v.checklist.map((c) => (c.key === key ? { ...c, ...patch } : c)));
   }
 
   // Live preview of the next few dates, using the same engine as the calendar.
@@ -384,8 +392,8 @@ export function ItemEditor({
       {dated && (
         <section>
           <h2 className="text-sm font-medium text-slate-700">Prep steps</h2>
-          <p className="text-xs text-slate-500">Things to start before the date, e.g. &ldquo;Shop quotes, 6 weeks before&rdquo;. Use 0 for a checklist on the day itself.</p>
-          {errors.prepSteps && <p role="alert" className="mt-1 text-sm text-red-700">{errors.prepSteps}</p>}
+          <p className="text-xs text-slate-500">Things to start before the date, e.g. &ldquo;Shop quotes, 6 weeks before&rdquo;. For things to do on the day itself, use the checklist below.</p>
+          {errors.prepSteps && v.prepSteps.length > 0 && <p role="alert" className="mt-1 text-sm text-red-700">{errors.prepSteps}</p>}
           <ul className="mt-2 space-y-2">
             {v.prepSteps.map((s, i) => {
               const days = stepOffsetDays(s);
@@ -402,7 +410,7 @@ export function ItemEditor({
                   <input
                     aria-label="How long before"
                     type="number"
-                    min={0}
+                    min={1}
                     className={`${inputCls} w-20`}
                     value={s.amount}
                     onChange={(e) => updateStep(s.key, { amount: e.target.value })}
@@ -435,6 +443,55 @@ export function ItemEditor({
             className="mt-2 rounded-md border border-dashed border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50"
           >
             + Add prep step
+          </button>
+        </section>
+      )}
+
+      {dated && (
+        <section>
+          <h2 className="text-sm font-medium text-slate-700">Checklist</h2>
+          <p className="text-xs text-slate-500">
+            Steps to check off on the day itself, e.g. &ldquo;Check bank charges&rdquo;. They show under the item, not as separate calendar entries.
+          </p>
+          {errors.prepSteps && v.prepSteps.length === 0 && <p role="alert" className="mt-1 text-sm text-red-700">{errors.prepSteps}</p>}
+          <ul className="mt-2 space-y-2">
+            {v.checklist.map((c, i) => (
+              <li key={c.key} className="flex items-center gap-2">
+                <input
+                  aria-label={`Checklist item ${i + 1}`}
+                  placeholder="What to do"
+                  className={`${inputCls} min-w-40 flex-1`}
+                  value={c.title}
+                  onChange={(e) => updateCheck(c.key, { title: e.target.value })}
+                  onKeyDown={(e) => {
+                    // Enter adds the next item instead of submitting the form.
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      if (c.title.trim() && i === v.checklist.length - 1) {
+                        set("checklist", [...v.checklist, { key: newKey(), title: "" }]);
+                        requestAnimationFrame(() => document.getElementById(`check-${v.checklist.length}`)?.focus());
+                      }
+                    }
+                  }}
+                  id={`check-${i}`}
+                />
+                <button
+                  type="button"
+                  onClick={() => set("checklist", v.checklist.filter((x) => x.key !== c.key))}
+                  className="rounded-md px-2 py-1 text-sm text-slate-600 hover:bg-slate-100"
+                  aria-label={`Remove checklist item ${c.title || i + 1}`}
+                >
+                  Remove
+                </button>
+              </li>
+            ))}
+          </ul>
+          <button
+            type="button"
+            onClick={() => set("checklist", [...v.checklist, { key: newKey(), title: "" }])}
+            className="mt-2 rounded-md border border-dashed border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50"
+          >
+            + Add checklist item
           </button>
         </section>
       )}

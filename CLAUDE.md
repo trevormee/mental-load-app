@@ -60,6 +60,8 @@ real week of use by both people. Next: Phase 3 (push, offline, .ics, email diges
 2026-11-19: hat palette/emoji icons, info-only hats/items, yearly Nth-weekday repeats, light/dark
 theme, header gear, and the daily morning push (first Phase 3 piece; needs VAPID env vars in Vercel).
 2026-11-28: same-day (0 days before) prep steps as day checklists; Settings default type/hat for new items.
+2026-12-06: Checklist section (offset-0 steps, nested under the item, not on the calendar); a done
+occurrence implies its prep/checklist done; per-section "Hide done" on Review.
 Deploy notes: `git push` deploys; migrations need `npm run db:push`; email templates in
 `supabase/templates/` must be pasted into the hosted project.
 

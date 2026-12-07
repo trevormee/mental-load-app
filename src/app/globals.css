@@ -200,3 +200,9 @@ body {
   .ml-calendar .fc .fc-toolbar { flex-wrap: wrap; gap: 0.5rem; }
   .ml-calendar .fc .fc-toolbar-title { font-size: 1rem; width: 100%; order: -1; text-align: center; }
 }
+
+/* Review: per-section "Hide done" (ReviewSection.tsx). */
+.review-section[data-hide-done] li[data-done] { display: none; }
+.review-section[data-hide-done] .review-group:not(:has(li:not([data-done]))) { display: none; }
+.review-all-done { display: none; }
+.review-section[data-hide-done]:not(:has(li:not([data-done]))) .review-all-done { display: block; }

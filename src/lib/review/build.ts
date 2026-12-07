@@ -2,6 +2,9 @@
  * Review builder (SPEC F11 / §6): turns calendar entries into review sections. Pure and tested.
  * Input entries come from the same loader as the calendar, so skips, moves, prep steps,
  * visibility and done state are already applied.
+ *
+ * Checklist entries (same-day prep steps) are nested under their occurrence's row (`checklist`)
+ * instead of appearing as rows of their own.
  */
 import type { CalendarEntry } from "@/lib/calendar/entries";
 import { addDays, formatISODate, type ISODate } from "@/lib/dates/isoDate";
@@ -14,7 +17,7 @@ export const HEAVY_WEEK_DEADLINES = 3;
 
 export interface ReviewRow {
   key: string;
-  kind: "occurrence" | "prep";
+  kind: "occurrence" | "prep" | "checklist";
   itemId: string;
   itemType: ItemType;
   /** Display title (deadlines: "Due: …", prep: "Prep: … (item)"). */
@@ -31,6 +34,10 @@ export interface ReviewRow {
   parentDate: ISODate | null;
   done: boolean;
   doneBy: string | null;
+  /** Prep/checklist: counted done because the main occurrence is done. */
+  doneWithParent: boolean;
+  /** Occurrences: the day's checklist, in entered order. */
+  checklist: ReviewRow[];
   /** Informational (e.g. a holiday): shown, but never "missed" and no check-off. */
   infoOnly: boolean;
   assignedTo: string | null;
@@ -100,6 +107,8 @@ export function toRow(e: CalendarEntry): ReviewRow {
     parentDate: e.parentDate ?? null,
     done: e.done,
     doneBy: e.doneBy,
+    doneWithParent: e.doneWithParent,
+    checklist: [],
     infoOnly: e.infoOnly,
     assignedTo: e.assignedTo,
     ownerId: e.ownerId,
@@ -180,16 +189,32 @@ export function heavyWeeks(rows: readonly ReviewRow[], range: DateRange): HeavyW
   return out;
 }
 
+/** Top-level rows, with each checklist row moved under its occurrence (orphans stay top-level). */
+export function nestChecklists(all: readonly ReviewRow[]): ReviewRow[] {
+  const rows = all.map((r) => ({ ...r, checklist: [] as ReviewRow[] }));
+  const parents = new Map(rows.filter((r) => r.kind === "occurrence").map((r) => [`${r.itemId}|${r.occurrenceDate}`, r]));
+  return rows.filter((r) => {
+    if (r.kind !== "checklist") return true;
+    const parent = parents.get(`${r.itemId}|${r.occurrenceDate}`);
+    if (!parent) return true;
+    parent.checklist.push(r);
+    return false;
+  });
+}
+
+/** Still something to do: the item itself (unless info only) or any of its checklist. */
+export const hasOpenWork = (r: ReviewRow) => (!r.done && !r.infoOnly) || r.checklist.some((c) => !c.done);
+
 export function buildReview(entries: readonly CalendarEntry[], range: ReviewRange, today: ISODate): Review {
-  const rows = entries.map(toRow);
+  const rows = nestChecklists(entries.map(toRow));
   const inRange = rows.filter((r) => overlaps(r, range));
   // Overdue items only matter on views that include today (not past or future periods).
   const needsAttention = range.current
-    ? collapseRepeating(rows.filter((r) => !r.done && !r.infoOnly && r.endDate < today && r.date >= addDays(today, -OVERDUE_WINDOW_DAYS))).sort(byDateTime)
+    ? collapseRepeating(rows.filter((r) => hasOpenWork(r) && r.endDate < today && r.date >= addDays(today, -OVERDUE_WINDOW_DAYS))).sort(byDateTime)
     : [];
 
   const main = inRange.filter((r) => r.kind === "occurrence");
-  const prep = inRange.filter((r) => r.kind === "prep");
+  const prep = inRange.filter((r) => r.kind !== "occurrence");
   const total = inRange.length;
   const doneInPeriod = inRange.filter((r) => r.done).length;
 

@@ -98,6 +98,18 @@ the calendar and in newsletters, and is checked off separately from the main ite
 for the occurrence date itself (e.g. a monthly "Financial check-in" with "Check bank charges",
 "Check savings balance"). Steps keep the order they were entered in (`prep_steps.sort_order`).
 
+*Changed 2026-12-06:*
+- Offset-0 steps are called the **Checklist** and have their own editor section. They are never
+  separate calendar entries (`CalendarEntry.kind = "checklist"`). They are shown under their
+  occurrence: in Review rows, the calendar popup (title shows "(done/total)"), the item page and
+  the morning push ("2 of 3 to check").
+- **A done occurrence implies its prep steps and checklist are done** (computed,
+  `doneWithParent`; no completion rows are written, so undoing the occurrence restores them).
+  They show "✓ Done with item" (no separate undo), and the prep steps leave the calendar.
+- Needs attention includes a past date whose checklist is unfinished, even when the item is info only.
+- Review sections Start now, Today/Day by day, Deadlines, Events and Repeating have a per-device
+  "Hide done" toggle (localStorage). Repeating rows count as done when every date in the period is.
+
 ### 3.4 Hats
 
 Every item has one **hat** (category): Work, School, Home, Pets, Health, Personal.

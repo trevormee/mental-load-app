@@ -1,6 +1,11 @@
 /**
  * Calendar entries: occurrences + prep-step occurrences shaped for display. Pure and tested.
  *
+ * Prep steps with offset 0 are the occurrence's **checklist** (kind "checklist"): they belong to
+ * that day's occurrence and are shown under it, never as their own calendar entries.
+ * When the main occurrence is done, its prep steps and checklist count as done too
+ * (`doneWithParent`, computed — undoing the parent brings them back).
+ *
  * Times are *household wall-clock* strings without an offset (e.g. "2026-11-12T14:00:00").
  * The calendar renders them in UTC mode so they display exactly as written, regardless of the
  * viewer's browser timezone. All-day ends are exclusive (FullCalendar convention).
@@ -26,7 +31,7 @@ export interface EntryItemInfo {
 export interface CalendarEntry {
   /** Unique per entry, stable across refetches. */
   id: string;
-  kind: "occurrence" | "prep";
+  kind: "occurrence" | "prep" | "checklist";
   itemId: string;
   /** Original occurrence date (stable key for overrides/completions). */
   occurrenceDate: ISODate;
@@ -48,9 +53,11 @@ export interface CalendarEntry {
   /** For prep entries: the date of the item it prepares for. */
   parentDate?: ISODate;
   prepStepId: string | null;
-  /** Checked off? `doneBy` is the completer's user id. */
+  /** Checked off (itself, or via a done parent)? `doneBy` is the completer's user id. */
   done: boolean;
   doneBy: string | null;
+  /** Prep/checklist only: done because the main occurrence is done (no completion of its own). */
+  doneWithParent: boolean;
   /** Nothing to check off (informational occurrence); never true for prep steps. */
   infoOnly: boolean;
 }
@@ -77,6 +84,7 @@ export function occurrenceEntry(o: Occurrence, item: EntryItemInfo, done: Comple
     prepStepId: null,
     done: doneBy !== null,
     doneBy,
+    doneWithParent: false,
     infoOnly: item.infoOnly ?? false,
   };
   if (o.allDay) {
@@ -99,13 +107,16 @@ function endDateOf(o: Occurrence): ISODate {
 }
 
 export function prepEntry(p: PrepOccurrence, item: EntryItemInfo, done: CompletionLookup = new Map()): CalendarEntry {
-  const doneBy = done.get(completionKey(item.id, p.prepStepId, p.occurrenceDate)) ?? null;
+  const ownBy = done.get(completionKey(item.id, p.prepStepId, p.occurrenceDate)) ?? null;
+  const parentBy = done.get(completionKey(item.id, null, p.occurrenceDate)) ?? null;
+  const doneBy = ownBy ?? parentBy;
+  const checklist = p.offsetDays === 0;
   return {
-    id: `p:${p.prepStepId}:${p.occurrenceDate}`,
-    kind: "prep",
+    id: `${checklist ? "c" : "p"}:${p.prepStepId}:${p.occurrenceDate}`,
+    kind: checklist ? "checklist" : "prep",
     itemId: item.id,
     occurrenceDate: p.occurrenceDate,
-    title: `Prep: ${p.title} (${item.title})`,
+    title: checklist ? p.title : `Prep: ${p.title} (${item.title})`,
     itemTitle: item.title,
     repeats: item.repeats,
     start: p.date,
@@ -121,8 +132,31 @@ export function prepEntry(p: PrepOccurrence, item: EntryItemInfo, done: Completi
     prepStepId: p.prepStepId,
     done: doneBy !== null,
     doneBy,
+    doneWithParent: ownBy === null && parentBy !== null,
     infoOnly: false,
   };
+}
+
+/** Entries that get their own spot on the calendar: not checklists, not prep of a done occurrence. */
+export function onCalendar(e: CalendarEntry): boolean {
+  return e.kind !== "checklist" && !e.doneWithParent;
+}
+
+const occKey = (itemId: string, occurrenceDate: string) => `${itemId}|${occurrenceDate}`;
+
+/** Checklist entries grouped by their occurrence (key: itemId|occurrenceDate), in entered order. */
+export function checklistsByOccurrence(entries: readonly CalendarEntry[]): Map<string, CalendarEntry[]> {
+  const out = new Map<string, CalendarEntry[]>();
+  for (const e of entries) {
+    if (e.kind !== "checklist") continue;
+    const k = occKey(e.itemId, e.occurrenceDate);
+    out.set(k, [...(out.get(k) ?? []), e]);
+  }
+  return out;
+}
+
+export function checklistOf(map: ReadonlyMap<string, CalendarEntry[]>, e: Pick<CalendarEntry, "itemId" | "occurrenceDate">): CalendarEntry[] {
+  return map.get(occKey(e.itemId, e.occurrenceDate)) ?? [];
 }
 
 export function buildEntries(

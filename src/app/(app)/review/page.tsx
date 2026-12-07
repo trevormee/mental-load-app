@@ -11,6 +11,7 @@ import { loadHousehold } from "@/lib/items/queries";
 import { buildReview, type ReviewRow, type RowGroup } from "@/lib/review/build";
 import { PERIOD_LABELS, REVIEW_PERIODS, defaultPeriod, reviewRange, type ReviewPeriod } from "@/lib/review/periods";
 import { ItemDoneToggle } from "../items/[id]/ItemOccurrenceControls";
+import { ReviewSection as Section } from "./ReviewSection";
 
 export const metadata: Metadata = { title: "Review" };
 
@@ -27,14 +28,9 @@ const chip = (active: boolean) =>
     active ? "border-slate-900 bg-slate-900 text-white" : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
   }`;
 
-function Section({ title, hint, children, tone = "plain" }: { title: string; hint?: string; children: React.ReactNode; tone?: "plain" | "warn" }) {
-  return (
-    <section className={`rounded-lg border p-4 ${tone === "warn" ? "border-amber-200 bg-amber-50" : "border-slate-200 bg-white"}`}>
-      <h2 className="font-semibold">{title}</h2>
-      {hint && <p className="text-xs text-slate-500">{hint}</p>}
-      <div className="mt-2">{children}</div>
-    </section>
-  );
+/** Done rows (and done checklist entries) in a section, for its "Show done (n)" toggle. */
+function doneCount(groups: RowGroup[]): number {
+  return groups.flatMap((g) => g.rows).reduce((n, r) => n + Number(r.done) + r.checklist.filter((c) => c.done).length, 0);
 }
 
 export default async function ReviewPage({ searchParams }: { searchParams: Promise<Search> }) {
@@ -97,11 +93,12 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
       !showDate && r.endDate !== r.date ? `through ${formatISODate(r.endDate, "EEE, MMM d")}` : null,
       r.kind === "prep" && r.parentDate ? `for ${formatISODate(r.parentDate, "MMM d")}` : null,
       r.assignedTo ? `for ${nameOf(r.assignedTo)}` : null,
+      r.checklist.length > 0 ? `checklist ${r.checklist.filter((c) => c.done).length}/${r.checklist.length}` : null,
       r.moved ? "moved" : null,
       r.alsoMissed > 0 ? `+${r.alsoMissed} earlier missed` : null,
     ].filter(Boolean);
     return (
-      <li className="flex flex-wrap items-start gap-x-3 gap-y-1 py-2">
+      <li data-done={r.done || undefined} className="flex flex-wrap items-start gap-x-3 gap-y-1 py-2">
         {hat && <HatDot hat={hat} className="mt-1.5" />}
         <div className="min-w-0 flex-1">
           <Link href={`/items/${r.itemId}`} className={`break-words hover:underline ${r.kind === "prep" ? "italic" : "font-medium"} ${r.done ? "text-slate-400 line-through" : ""}`}>
@@ -114,8 +111,25 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
           done={r.done}
           doneByName={nameOf(r.doneBy)}
           infoOnly={r.infoOnly}
+          doneWithParent={r.doneWithParent}
           size="sm"
         />
+        {r.checklist.length > 0 && (
+          <ul aria-label={`${r.itemTitle} checklist`} className="ml-5 basis-full space-y-1 border-l-2 border-slate-200 pl-3">
+            {r.checklist.map((c) => (
+              <li key={c.key} data-done={c.done || undefined} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+                <span className={`min-w-0 flex-1 break-words ${c.done ? "text-slate-400 line-through" : "text-slate-700"}`}>{c.title}</span>
+                <ItemDoneToggle
+                  target={{ itemId: c.itemId, occurrenceDate: c.occurrenceDate, prepStepId: c.prepStepId }}
+                  done={c.done}
+                  doneByName={nameOf(c.doneBy)}
+                  doneWithParent={c.doneWithParent}
+                  size="sm"
+                />
+              </li>
+            ))}
+          </ul>
+        )}
       </li>
     );
   }
@@ -124,7 +138,7 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
     return (
       <div className="space-y-3">
         {groups.map((g) => (
-          <div key={g.start + g.label}>
+          <div key={g.start + g.label} className="review-group">
             {g.label && <h3 className="text-xs font-medium tracking-wide text-slate-500 uppercase">{g.label}</h3>}
             <ul className="divide-y divide-slate-100">
               {g.rows.map((r) => (
@@ -223,13 +237,13 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
       )}
 
       {review.startNow.length > 0 && (
-        <Section title="Start now" hint="Prep steps that fall in this period.">
+        <Section title="Start now" hint="Prep steps that fall in this period." doneToggle={{ id: "startNow", doneCount: doneCount(review.startNow) }}>
           <Groups groups={review.startNow} showDate />
         </Section>
       )}
 
       {!range.long && review.byDay.length > 0 && (
-        <Section title={period === "today" ? "Today" : "Day by day"}>
+        <Section title={period === "today" ? "Today" : "Day by day"} doneToggle={{ id: "byDay", doneCount: doneCount(review.byDay) }}>
           <Groups groups={period === "today" ? review.byDay.map((g) => ({ ...g, label: "" })) : review.byDay} showDate={false} />
         </Section>
       )}
@@ -247,24 +261,28 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
       )}
 
       {review.deadlines.length > 0 && (
-        <Section title="Deadlines">
+        <Section title="Deadlines" doneToggle={{ id: "deadlines", doneCount: doneCount(review.deadlines) }}>
           <Groups groups={review.deadlines} showDate />
         </Section>
       )}
 
       {review.events.length > 0 && (
-        <Section title="Events">
+        <Section title="Events" doneToggle={{ id: "events", doneCount: doneCount(review.events) }}>
           <Groups groups={review.events} showDate />
         </Section>
       )}
 
       {review.recurring.length > 0 && (
-        <Section title="Repeating" hint="Summarized for longer periods.">
+        <Section
+          title="Repeating"
+          hint="Summarized for longer periods. Done = every date in the period checked off."
+          doneToggle={{ id: "recurring", doneCount: review.recurring.filter((s) => s.doneCount === s.count).length }}
+        >
           <ul className="divide-y divide-slate-100 text-sm">
             {review.recurring.map((s) => {
               const hat = hatById.get(s.hatId);
               return (
-                <li key={s.itemId} className="flex flex-wrap items-center gap-x-3 py-2">
+                <li key={s.itemId} data-done={s.doneCount === s.count || undefined} className="flex flex-wrap items-center gap-x-3 py-2">
                   {hat && <HatDot hat={hat} />}
                   <Link href={`/items/${s.itemId}`} className="font-medium hover:underline">
                     {s.title}

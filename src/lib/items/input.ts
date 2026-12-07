@@ -29,7 +29,7 @@ const nullableString = z
 
 const prepStepSchema = z.object({
   id: z.uuid().optional(),
-  title: z.string().trim().min(1, "Prep step needs a title").max(200),
+  title: z.string().trim().min(1, "Each prep step and checklist item needs a title").max(200),
   offsetDays: z.number().int().min(0, "Can't be after the date").max(MAX_PREP_OFFSET_DAYS, "At most 2 years before"),
 });
 
@@ -59,7 +59,7 @@ const rawSchema = z.object({
   rrule: nullableString,
   rruleUntil: nullableString,
   priority: z.number().int().min(0).max(1000).nullish(),
-  prepSteps: z.array(prepStepSchema).max(20, "At most 20 prep steps").default([]),
+  prepSteps: z.array(prepStepSchema).max(40, "At most 40 prep steps and checklist items").default([]),
   goal: goalSchema.nullish(),
 });
 

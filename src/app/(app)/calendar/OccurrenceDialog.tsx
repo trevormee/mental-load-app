@@ -28,6 +28,8 @@ export function OccurrenceDialog({
   hatName,
   hat,
   doneByName,
+  checklist,
+  nameOf,
   onClose,
   onChanged,
   onDoneChanged,
@@ -36,6 +38,9 @@ export function OccurrenceDialog({
   hatName: string;
   hat: { color: string; icon: string | null; show_color: boolean };
   doneByName: string | null;
+  /** The occurrence's same-day checklist (empty for prep entries). */
+  checklist: CalendarEntry[];
+  nameOf: (userId: string | null) => string | null;
   onClose: () => void;
   onChanged: (change: OccurrenceChange) => void;
   onDoneChanged: () => void;
@@ -93,6 +98,29 @@ export function OccurrenceDialog({
           allowNote
           onChanged={onDoneChanged}
         />
+
+        {checklist.length > 0 && (
+          <section>
+            <h3 className="text-sm font-medium text-slate-700">
+              Checklist · {checklist.filter((c) => c.done).length}/{checklist.length}
+            </h3>
+            <ul className="mt-1 space-y-1.5">
+              {checklist.map((c) => (
+                <li key={`${c.id}:${c.done}`} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+                  <span className={`min-w-0 flex-1 break-words ${c.done ? "text-slate-400 line-through" : ""}`}>{c.title}</span>
+                  <DoneToggle
+                    target={{ itemId: c.itemId, occurrenceDate: c.occurrenceDate, prepStepId: c.prepStepId }}
+                    done={c.done}
+                    doneByName={nameOf(c.doneBy)}
+                    doneWithParent={c.doneWithParent}
+                    size="sm"
+                    onChanged={onDoneChanged}
+                  />
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         {!prep && entry.repeats && !entry.done && (
           <OccurrenceControls

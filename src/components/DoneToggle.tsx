@@ -11,6 +11,7 @@ export function DoneToggle({
   size = "md",
   allowNote = false,
   infoOnly = false,
+  doneWithParent = false,
   onChanged,
 }: {
   target: CompletionTarget;
@@ -20,6 +21,8 @@ export function DoneToggle({
   allowNote?: boolean;
   /** Informational date (e.g. a holiday): nothing to check off. */
   infoOnly?: boolean;
+  /** Prep step / checklist item of an occurrence that is already done: nothing left to check. */
+  doneWithParent?: boolean;
   onChanged: (done: boolean) => void;
 }) {
   const [pending, start] = useTransition();
@@ -27,6 +30,14 @@ export function DoneToggle({
   const [noteOpen, setNoteOpen] = useState(false);
   const [note, setNote] = useState("");
   const pad = size === "sm" ? "px-2 py-0.5 text-xs" : "px-3 py-1.5 text-sm";
+
+  if (doneWithParent) {
+    return (
+      <span title="The item itself is done. Undo that to check this off separately." className={`inline-flex items-center gap-1 rounded-md bg-green-50 font-medium text-green-800 ${pad}`}>
+        ✓ Done with item
+      </span>
+    );
+  }
 
   // Already-checked info-only dates (from before the setting) still show Done/Undo below.
   if (infoOnly && !done) {

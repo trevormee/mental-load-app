@@ -37,9 +37,14 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
   const doneBy = new Map(completions.map((c) => [completionKey(item.id, c.prep_step_id, c.occurrence_date), c.completed_by]));
   const nameOf = (uid: string | undefined) => (uid === undefined ? null : uid === userId ? "you" : (members.find((m) => m.id === uid)?.display_name ?? null));
   const doneInfo = (prepStepId: string | null, occurrenceDate: string | null) => {
-    const by = doneBy.get(completionKey(item.id, prepStepId, occurrenceDate));
-    return { done: by !== undefined, doneByName: nameOf(by) };
+    const own = doneBy.get(completionKey(item.id, prepStepId, occurrenceDate));
+    // A prep step / checklist item counts as done once its occurrence is done.
+    const parent = prepStepId !== null ? doneBy.get(completionKey(item.id, null, occurrenceDate)) : undefined;
+    const by = own ?? parent;
+    return { done: by !== undefined, doneByName: nameOf(by), doneWithParent: own === undefined && parent !== undefined };
   };
+  const prepOnly = prepSteps.filter((s) => s.offset_days > 0);
+  const checklistSteps = prepSteps.filter((s) => s.offset_days === 0);
 
   // Upcoming occurrences (computed, never stored) with each one's prep-step dates.
   const exp = toExpandable({ ...item, status: "active" });
@@ -98,20 +103,7 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
         <Link href={`/items/${item.id}/edit`} className={linkBtn}>
           Edit
         </Link>
-        {type === "goal" && goal && (
-        <GoalCard item={item} goalRow={goal} checkins={checkins} today={today} showTitle={false} />
-      )}
-      {type === "goal" && !goal && (
-        <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
-          This goal has no target yet.{" "}
-          <Link href={`/items/${item.id}/edit`} className="underline">
-            Set one
-          </Link>
-          .
-        </p>
-      )}
-
-      {type === "backlog" && (
+        {type === "backlog" && (
           <>
             <Link href={`/items/${item.id}/edit?schedule=event`} className={linkBtn}>
               Schedule as event
@@ -152,14 +144,26 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
         </section>
       )}
 
-      {prepSteps.length > 0 && (
+      {prepOnly.length > 0 && (
         <section className="rounded-lg border border-slate-200 bg-white p-4">
           <h2 className="text-sm font-medium text-slate-700">Prep steps</h2>
           <ul className="mt-1 space-y-1 text-sm">
-            {prepSteps.map((s) => (
+            {prepOnly.map((s) => (
               <li key={s.id}>
                 {s.title} <span className="text-slate-500">· {describeOffset(s.offset_days)}</span>
               </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {checklistSteps.length > 0 && (
+        <section className="rounded-lg border border-slate-200 bg-white p-4">
+          <h2 className="text-sm font-medium text-slate-700">Checklist</h2>
+          <p className="text-xs text-slate-500">Checked off on the day, under each date below.</p>
+          <ul className="mt-1 list-disc space-y-1 pl-5 text-sm">
+            {checklistSteps.map((s) => (
+              <li key={s.id}>{s.title}</li>
             ))}
           </ul>
         </section>
@@ -187,9 +191,21 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
                     <ItemOccurrenceControls itemId={item.id} occurrenceDate={o.occurrenceDate} date={o.date} time={o.startTime} moved={o.moved} />
                   </div>
                 )}
-                {o.prep.length > 0 && (
+                {o.prep.some((p) => p.offsetDays === 0) && (
+                  <ul aria-label="Checklist" className="mt-2 space-y-1.5 border-l-2 border-slate-200 pl-3 text-xs text-slate-700">
+                    {o.prep
+                      .filter((p) => p.offsetDays === 0)
+                      .map((p) => (
+                        <li key={p.prepStepId} className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                          <span className={doneInfo(p.prepStepId, o.occurrenceDate).done ? "text-slate-400 line-through" : ""}>{p.title}</span>
+                          <ItemDoneToggle target={{ itemId: item.id, occurrenceDate: o.occurrenceDate, prepStepId: p.prepStepId }} size="sm" {...doneInfo(p.prepStepId, o.occurrenceDate)} />
+                        </li>
+                      ))}
+                  </ul>
+                )}
+                {o.prep.some((p) => p.offsetDays > 0) && (
                   <ul className="mt-2 space-y-1.5 border-l-2 border-dashed border-slate-200 pl-3 text-xs text-slate-600">
-                    {o.prep.map((p) => (
+                    {o.prep.filter((p) => p.offsetDays > 0).map((p) => (
                       <li key={p.prepStepId} className="flex flex-wrap items-center gap-x-2 gap-y-1">
                         <span>
                           Prep: {p.title} · {formatISODate(p.date, "EEE, MMM d")}

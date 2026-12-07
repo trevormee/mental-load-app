@@ -38,6 +38,9 @@ etc.
 - **Day by day** (Today/Week), or **Deadlines / Events by week + Repeating summary + Heavy
   weeks** (longer periods).
 - **Looking back:** what got done in the previous period.
+- Start now, Today / Day by day, Deadlines, Events and Repeating each have a **Hide done** button
+  (it appears once something there is done). Each section remembers your choice on that device.
+- Items with a **checklist** show it underneath, with a ✓ for each step.
 - **✓ Mark done** works right there. **Show** switches between Everyone, Mine, your partner's,
   and Shared.
 
@@ -81,7 +84,15 @@ On any dated item, click **+ Add prep step**. For example, on the insurance rene
 - "Decide & renew", **2 weeks before**
 
 Each step shows the real date it lands on. Prep steps appear on the calendar and get checked
-off separately.
+off separately. Once the item itself is marked done, its prep steps count as done too ("Done with
+item") and drop off the calendar. Undoing the item brings them back.
+
+### Checklist (on the day)
+For steps to do **on** the date, use **+ Add checklist item** instead. For example, on a monthly
+"Financial check-in": "Check bank account charges", "Check savings balance". Press Enter to
+add the next one. A checklist isn't put on the calendar as separate entries. It shows under the
+item in Review, in the calendar popup (the entry's title shows progress, e.g. "(1/3)"), and on the
+item page. Marking the item done checks off the whole checklist.
 
 ### Notes
 Type contacts, phone numbers and links, e.g. `Agent: Sam (312) 555-0142 https://example.com`.
@@ -155,7 +166,7 @@ One-off items don't have Skip or Move; just edit them.
 
 - **Calendar:** click an entry, then **✓ Mark done** (optionally **Add a note** first). It turns
   faded with a ✓ and strikethrough. **Undo** reverses it.
-- **Item page:** each upcoming date and each prep step has its own **✓ Mark done**. Use **Last
+- **Item page:** each upcoming date, prep step and checklist item has its own **✓ Mark done**. Use **Last
   30 days** to catch up on missed ones.
 - **Backlog:** the item page has a **Status** box with **✓ Mark done** (no date). Done backlog
   items drop to the bottom of the Items list with a ✓.

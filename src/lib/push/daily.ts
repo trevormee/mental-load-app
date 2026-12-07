@@ -5,7 +5,7 @@
  */
 import type { CalendarEntry } from "@/lib/calendar/entries";
 import { formatWallTime, type ISODate } from "@/lib/dates/isoDate";
-import { buildReview } from "@/lib/review/build";
+import { buildReview, hasOpenWork } from "@/lib/review/build";
 import { reviewRange } from "@/lib/review/periods";
 
 export interface PushMessage {
@@ -33,13 +33,17 @@ export function buildDailyPush(entries: readonly CalendarEntry[], today: ISODate
   const items = [...todays, ...prep];
   if (items.length === 0 && overdue === 0) return null;
 
-  const label = (r: (typeof items)[number]) => `${iconOf(r.hatId)}${r.title}${r.time ? ` ${formatWallTime(r.time)}` : ""}`;
+  const label = (r: (typeof items)[number]) => {
+    const open = r.checklist.filter((c) => !c.done).length;
+    const list = r.checklist.length ? ` (${open} of ${r.checklist.length} to check)` : "";
+    return `${iconOf(r.hatId)}${r.title}${r.time ? ` ${formatWallTime(r.time)}` : ""}${list}`;
+  };
   const listed = items.slice(0, MAX_LISTED).map(label);
   const more = items.length - listed.length;
   const lines = [listed.join(" · ") + (more > 0 ? ` +${more} more` : "")].filter(Boolean);
   if (overdue > 0) lines.push(`${overdue} past ${overdue === 1 ? "item needs" : "items need"} attention`);
 
-  const tasks = items.filter((r) => !r.infoOnly).length;
+  const tasks = items.filter(hasOpenWork).length;
   const title = items.length === 0 ? "Catch up" : tasks === 0 ? "Today" : `Today: ${tasks} ${tasks === 1 ? "thing" : "things"} to do`;
   let body = lines.join("\n");
   if (body.length > MAX_BODY) body = `${body.slice(0, MAX_BODY - 1)}…`;

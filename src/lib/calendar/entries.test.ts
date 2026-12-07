@@ -1,11 +1,15 @@
 import { describe, expect, it } from "vitest";
+import { completionKey } from "@/lib/done/doneLog";
 import { expandAll, type ExpandableItem } from "@/lib/occurrences";
 import {
   DEFAULT_FILTERS,
   buildEntries,
   filtersFromParams,
   filtersToParams,
+  checklistOf,
+  checklistsByOccurrence,
   matchesFilters,
+  onCalendar,
   type CalendarEntry,
   type EntryItemInfo,
 } from "./entries";
@@ -154,5 +158,42 @@ describe("done state", () => {
     expect(visible).not.toContain("o:meds:2026-11-01");
     expect(visible).not.toContain("p:quotes:2026-11-05");
     expect(visible).toContain("p:decide:2026-11-05");
+  });
+});
+
+describe("checklists and done parents", () => {
+  const fin = item({ id: "fin", type: "recurring", startDate: "2026-11-30", rrule: "FREQ=MONTHLY;BYMONTHDAY=-1" });
+  const steps = [
+    { id: "charges", itemId: "fin", title: "Check bank charges", offsetDays: 0 },
+    { id: "savings", itemId: "fin", title: "Check savings", offsetDays: 0 },
+    { id: "budget", itemId: "fin", title: "Draft budget", offsetDays: 2 },
+  ];
+  const done = new Map([
+    [completionKey("fin", null, "2026-11-30"), HER], // November done by her
+    [completionKey("fin", "savings", "2026-12-31"), ME], // December: one checklist item
+  ]);
+  const { occurrences, prep } = expandAll([fin], [], steps, { start: "2026-11-01", end: "2026-12-31" }, TZ);
+  const es = buildEntries(occurrences, prep, new Map([["fin", info("fin", { type: "recurring", repeats: true })]]), done);
+
+  it("offset-0 steps are checklist entries titled plainly", () => {
+    expect(byId(es, "c:charges:2026-11-30")).toMatchObject({ kind: "checklist", title: "Check bank charges", start: "2026-11-30" });
+    expect(byId(es, "p:budget:2026-11-30")).toMatchObject({ kind: "prep", title: "Prep: Draft budget (fin)" });
+  });
+
+  it("a done occurrence marks its prep and checklist done, keeping who did it", () => {
+    expect(byId(es, "p:budget:2026-11-30")).toMatchObject({ done: true, doneBy: HER, doneWithParent: true });
+    expect(byId(es, "c:charges:2026-11-30")).toMatchObject({ done: true, doneWithParent: true });
+    expect(byId(es, "c:savings:2026-12-31")).toMatchObject({ done: true, doneBy: ME, doneWithParent: false });
+    expect(byId(es, "c:charges:2026-12-31")).toMatchObject({ done: false, doneWithParent: false });
+  });
+
+  it("calendar shows neither checklists nor prep of done occurrences", () => {
+    expect(es.filter(onCalendar).map((e) => e.id)).toEqual(["o:fin:2026-11-30", "o:fin:2026-12-31", "p:budget:2026-12-31"]);
+  });
+
+  it("groups checklists by occurrence in entered order", () => {
+    const map = checklistsByOccurrence(es);
+    expect(checklistOf(map, { itemId: "fin", occurrenceDate: "2026-12-31" }).map((c) => c.prepStepId)).toEqual(["charges", "savings"]);
+    expect(checklistOf(map, { itemId: "other", occurrenceDate: "2026-12-31" })).toEqual([]);
   });
 });

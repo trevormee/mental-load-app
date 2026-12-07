@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildEntries, type CalendarEntry, type EntryItemInfo } from "@/lib/calendar/entries";
 import { addDays } from "@/lib/dates/isoDate";
+import { completionKey } from "@/lib/done/doneLog";
 import { expandAll, type ExpandableItem, type PrepStep } from "@/lib/occurrences";
 import { buildReview, heavyWeeks, toRow } from "./build";
 import { reviewRange, type ReviewPeriod } from "./periods";
@@ -147,7 +148,7 @@ describe("heavyWeeks", () => {
     toRow({
       id: `o:${id}`, kind: "occurrence", itemId: id, occurrenceDate: start, title: id, itemTitle: id, repeats: false,
       start, end: addDays(end ?? start, 1), allDay: true, itemType: type, hatId: "h", ownerId: "me", assignedTo: null,
-      visibility: "shared", moved: false, prepStepId: null, done: false, doneBy: null, infoOnly: false,
+      visibility: "shared", moved: false, prepStepId: null, done: false, doneBy: null, doneWithParent: false, infoOnly: false,
     });
 
   it("flags many items, 3+ deadlines, and a trip overlapping 2+ events/deadlines", () => {
@@ -166,5 +167,63 @@ describe("heavyWeeks", () => {
     const busy = Array.from({ length: 8 }, (_, i) => mk(`e${i}`, "event", addDays("2026-12-06", i % 7)));
     expect(heavyWeeks(busy, range)[0]!.reasons).toEqual(["8 things scheduled"]);
     expect(heavyWeeks(busy.slice(0, 7), range)).toEqual([]);
+  });
+});
+
+describe("buildReview — checklists and done parents", () => {
+  // Financial check-in on the last day of each month, with a same-day checklist and a prep step.
+  const fin = item({ id: "fin", type: "recurring", startDate: "2026-10-31", rrule: "FREQ=MONTHLY;BYMONTHDAY=-1" });
+  const holiday = item({ id: "hol", startDate: "2026-11-10" });
+  const steps: PrepStep[] = [
+    { id: "charges", itemId: "fin", title: "Check bank charges", offsetDays: 0 },
+    { id: "savings", itemId: "fin", title: "Check savings", offsetDays: 0 },
+    { id: "budget", itemId: "fin", title: "Draft budget", offsetDays: 2 },
+    { id: "lights", itemId: "hol", title: "Take down lights", offsetDays: 0 },
+  ];
+  const build = (today: string, period: ReviewPeriod, done: Map<string, string>) => {
+    const range = reviewRange(period, today);
+    const { occurrences, prep } = expandAll([fin, holiday], [], steps, { start: addDays(today, -30), end: range.end }, TZ);
+    const infos = new Map([
+      ["fin", info(fin, "Financial check-in")],
+      ["hol", { ...info(holiday, "Holiday"), infoOnly: true }],
+    ]);
+    return buildReview(buildEntries(occurrences, prep, infos, done), range, today);
+  };
+
+  it("nests the checklist under its occurrence instead of listing it", () => {
+    const r = build("2026-11-30", "today", new Map([[completionKey("fin", "charges", "2026-11-30"), "me"]]));
+    const [row] = r.byDay.flatMap((g) => g.rows);
+    expect(row).toMatchObject({ itemId: "fin", kind: "occurrence" });
+    expect(row!.checklist.map((c) => [c.title, c.done])).toEqual([
+      ["Check bank charges", true],
+      ["Check savings", false],
+    ]);
+    expect(r.startNow.flatMap((g) => g.rows)).toEqual([]);
+    expect(r.total).toBe(1);
+  });
+
+  it("a done occurrence makes its checklist and prep steps done (with parent)", () => {
+    const r = build("2026-11-28", "week", new Map([[completionKey("fin", null, "2026-11-30"), "her"]]));
+    const prep = r.startNow.flatMap((g) => g.rows);
+    expect(prep.map((p) => [p.prepStepId, p.done, p.doneWithParent, p.doneBy])).toEqual([["budget", true, true, "her"]]);
+    const day = build("2026-11-30", "today", new Map([[completionKey("fin", null, "2026-11-30"), "her"]]));
+    const row = day.byDay.flatMap((g) => g.rows).find((x) => x.itemId === "fin")!;
+    expect(row.checklist).toHaveLength(2);
+    expect(row.checklist.every((c) => c.done && c.doneWithParent)).toBe(true);
+  });
+
+  it("needs attention: a past date with an open checklist, even when the item is info only", () => {
+    const r = build("2026-11-12", "today", new Map());
+    expect(r.needsAttention.map((x) => [x.itemId, x.kind, x.checklist.length])).toEqual([
+      ["fin", "prep", 0], // Draft budget, Oct 29
+      ["fin", "occurrence", 2], // Oct 31
+      ["hol", "occurrence", 1], // info only, but "Take down lights" is open
+    ]);
+    const allChecked = new Map([
+      [completionKey("hol", "lights", "2026-11-10"), "me"],
+      [completionKey("fin", null, "2026-10-31"), "me"],
+      [completionKey("fin", null, "2026-11-30"), "me"],
+    ]);
+    expect(build("2026-11-12", "today", allChecked).needsAttention.map((x) => x.itemId)).toEqual([]);
   });
 });

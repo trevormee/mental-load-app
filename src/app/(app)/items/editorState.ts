@@ -15,6 +15,13 @@ export interface PrepStepDraft {
   unit: "days" | "weeks" | "months";
 }
 
+/** A checklist item: a prep step with offset 0 (done on the day itself). */
+export interface ChecklistDraft {
+  key: string;
+  id?: string;
+  title: string;
+}
+
 export interface EditorValues {
   id: string | null;
   type: ItemType;
@@ -36,7 +43,10 @@ export interface EditorValues {
   repeat: Recurrence | null;
   rruleUntil: string;
   priority: string;
+  /** Prep steps at least 1 day before. */
   prepSteps: PrepStepDraft[];
+  /** Same-day steps (saved as prep steps with offset 0). */
+  checklist: ChecklistDraft[];
   goalTarget: string;
   goalUnit: string;
   goalDirection: GoalDirection;
@@ -76,6 +86,7 @@ export function blankValues(opts: { type: ItemType; date: string | null; hats: H
     rruleUntil: "",
     priority: "",
     prepSteps: [],
+    checklist: [],
     goalTarget: "",
     goalUnit: "",
     goalDirection: "decrease",
@@ -105,7 +116,8 @@ export function valuesFromRow(item: ItemRow, steps: PrepStepRow[], goal: GoalRow
     repeat: item.rrule ? fromRrule(item.rrule) : null,
     rruleUntil: item.rrule_until ?? "",
     priority: item.priority?.toString() ?? "",
-    prepSteps: steps.map((s) => draftFromOffset(s.id, s.title, s.offset_days)),
+    prepSteps: steps.filter((s) => s.offset_days > 0).map((s) => draftFromOffset(s.id, s.title, s.offset_days)),
+    checklist: steps.filter((s) => s.offset_days === 0).map((s) => ({ key: newKey(), id: s.id, title: s.title })),
     goalTarget: goal ? String(goal.target_value) : "",
     goalUnit: goal?.unit ?? "",
     goalDirection: (goal?.direction as GoalDirection) ?? "decrease",

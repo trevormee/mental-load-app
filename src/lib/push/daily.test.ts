@@ -78,4 +78,17 @@ describe("buildDailyPush", () => {
     expect(msg.title).toBe("Today: 7 things to do");
     expect(msg.body).toMatch(/ \+3 more$/);
   });
+
+  it("shows checklist progress on today's item, not each step", () => {
+    const es = entriesFor(
+      [item({ id: "Financial check-in", startDate: TODAY })],
+      [
+        { id: "a", itemId: "Financial check-in", title: "Bank charges", offsetDays: 0 },
+        { id: "b", itemId: "Financial check-in", title: "Savings", offsetDays: 0 },
+      ],
+      {},
+      new Map([[`Financial check-in|a|${TODAY}`, ME]]),
+    );
+    expect(buildDailyPush(es, TODAY, ME)).toMatchObject({ title: "Today: 1 thing to do", body: "Financial check-in (1 of 2 to check)" });
+  });
 });
