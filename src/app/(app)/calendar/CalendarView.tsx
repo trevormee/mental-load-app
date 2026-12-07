@@ -5,7 +5,7 @@ import dayGridPlugin from "@fullcalendar/daygrid";
 import interactionPlugin from "@fullcalendar/interaction";
 import listPlugin from "@fullcalendar/list";
 import timeGridPlugin from "@fullcalendar/timegrid";
-import type { DatesSetArg, EventClickArg, EventInput } from "@fullcalendar/core";
+import type { DatesSetArg, EventClickArg, EventDropArg, EventInput } from "@fullcalendar/core";
 import type { DateClickArg } from "@fullcalendar/interaction";
 import { formatInTimeZone } from "date-fns-tz";
 import { useRouter } from "next/navigation";
@@ -13,7 +13,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { HatDot } from "@/components/HatChip";
 import { hatPrefix } from "@/lib/hats/appearance";
 import type { OccurrenceChange } from "@/components/OccurrenceControls";
-import { resetOccurrence } from "@/app/(app)/items/occurrenceActions";
+import { dragOccurrence, resetOccurrence, type OccurrenceResult } from "@/app/(app)/items/occurrenceActions";
 import { OccurrenceDialog } from "./OccurrenceDialog";
 import {
   DEFAULT_FILTERS,
@@ -26,7 +26,7 @@ import {
   type CalendarFilters,
   type CalendarView as View,
 } from "@/lib/calendar/entries";
-import { addDays, toISODate } from "@/lib/dates/isoDate";
+import { addDays, formatISODate, formatWallTime, toISODate } from "@/lib/dates/isoDate";
 import { ITEM_TYPES, ITEM_TYPE_LABELS } from "@/lib/items/input";
 import type { HatRow, MemberRow } from "@/lib/items/queries";
 import type { ItemType } from "@/lib/occurrences";
@@ -65,7 +65,7 @@ export default function CalendarView({
   const [reloadKey, setReloadKey] = useState(0);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [notice, setNotice] = useState<{ text: string; undo?: OccurrenceChange } | null>(null);
+  const [notice, setNotice] = useState<{ text: string; undo?: () => Promise<OccurrenceResult> } | null>(null);
 
   // This component only renders in the browser (loaded with ssr: false), so window is available.
   const [startView] = useState<View>(
@@ -120,19 +120,46 @@ export default function CalendarView({
   function onOccurrenceChanged(change: OccurrenceChange) {
     const entry = loaded?.entries.find((e) => e.itemId === change.itemId && e.occurrenceDate === change.occurrenceDate);
     const what = `${entry?.itemTitle ?? "Item"} on ${change.occurrenceDate}`;
+    const reset = () => resetOccurrence(change.itemId, change.occurrenceDate);
     setNotice(
       change.kind === "skipped"
-        ? { text: `Skipped ${what}.`, undo: change }
+        ? { text: `Skipped ${what}.`, undo: reset }
         : change.kind === "moved"
-          ? { text: `Moved ${what}.`, undo: change }
+          ? { text: `Moved ${what}.`, undo: reset }
           : { text: `${what} is back on its usual date.` },
     );
     setReloadKey((k) => k + 1);
   }
 
-  async function undo(change: OccurrenceChange) {
-    const res = await resetOccurrence(change.itemId, change.occurrenceDate);
+  async function undo(fn: () => Promise<OccurrenceResult>) {
+    const res = await fn();
     setNotice(res.ok ? { text: "Undone." } : { text: res.message });
+    setReloadKey((k) => k + 1);
+  }
+
+  /** Drag & drop: one-off items get new dates; repeating items move just this date. */
+  async function onDrop(info: EventDropArg) {
+    const entry = loaded?.entries.find((e) => e.id === info.event.id);
+    if (!entry || !info.event.start) return info.revert();
+    // timeZone is UTC, so the UTC parts are the household wall-clock date/time.
+    const iso = info.event.start.toISOString();
+    const newDate = iso.slice(0, 10);
+    const newTime = info.event.allDay ? null : iso.slice(11, 16);
+    const oldDate = entry.start.slice(0, 10);
+    const oldTime = entry.allDay ? null : entry.start.slice(11, 16);
+    setNotice({ text: `Moving ${entry.itemTitle}…` });
+    const res = await dragOccurrence(entry.itemId, entry.occurrenceDate, newDate, newTime);
+    if (!res.ok) {
+      info.revert();
+      setNotice({ text: res.message });
+      return;
+    }
+    // A one-off item's occurrence key is its date, so after the move it's the new date.
+    const key = entry.repeats ? entry.occurrenceDate : newDate;
+    setNotice({
+      text: `Moved ${entry.itemTitle} to ${formatISODate(newDate, "EEE, MMM d")}${newTime ? ` ${formatWallTime(newTime)}` : ""}${entry.repeats ? " (this date only)" : ""}.`,
+      undo: () => dragOccurrence(entry.itemId, key, oldDate, oldTime),
+    });
     setReloadKey((k) => k + 1);
   }
   const loading = range !== null && (loaded === null || loaded.range !== range || reloading) && !error;
@@ -158,6 +185,8 @@ export default function CalendarView({
           borderColor: color,
           textColor: prep ? "var(--color-slate-700)" : "#ffffff",
           classNames: [prep ? "ml-prep" : "ml-occ", e.itemType === "deadline" ? "ml-deadline" : "", e.done ? "ml-done" : ""].filter(Boolean),
+          // Prep steps follow their item, so only the item itself can be dragged.
+          editable: e.kind === "occurrence",
           extendedProps: { itemId: e.itemId },
         };
       });
@@ -309,6 +338,12 @@ export default function CalendarView({
           noEventsContent="Nothing scheduled."
           events={events}
           datesSet={onDatesSet}
+          // Drag to move (hold briefly on touch screens). Length stays the same; all-day ↔ timed isn't allowed.
+          editable
+          eventDurationEditable={false}
+          eventLongPressDelay={400}
+          eventAllow={(drop, dragged) => drop.allDay === dragged?.allDay}
+          eventDrop={onDrop}
           eventClick={(arg: EventClickArg) => {
             arg.jsEvent.preventDefault();
             setSelectedId(arg.event.id);
@@ -321,7 +356,7 @@ export default function CalendarView({
         />
       </div>
       <p className="text-xs text-slate-500">
-        Times are shown in the household timezone. Click a day to add an item there. Dashed entries are prep steps; (1/3) shows checklist progress.
+        Times are shown in the household timezone. Click a day to add an item there. Drag an item to move it (repeating items: just that date). Dashed entries are prep steps; (1/3) shows checklist progress.
       </p>
     </div>
   );

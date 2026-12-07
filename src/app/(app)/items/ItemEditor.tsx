@@ -439,7 +439,11 @@ export function ItemEditor({
           </ul>
           <button
             type="button"
-            onClick={() => set("prepSteps", [...v.prepSteps, { key: newKey(), title: "", amount: "1", unit: "weeks" }])}
+            onClick={() => {
+              // Start from the previous step's "N days/weeks/months before" (1 week for the first).
+              const last = v.prepSteps.at(-1);
+              set("prepSteps", [...v.prepSteps, { key: newKey(), title: "", amount: last?.amount || "1", unit: last?.unit ?? "weeks" }]);
+            }}
             className="mt-2 rounded-md border border-dashed border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50"
           >
             + Add prep step

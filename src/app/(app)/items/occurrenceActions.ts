@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requireUserId } from "@/lib/auth/session";
 import { isISODate, isWallTime } from "@/lib/dates/isoDate";
 import { toExpandable } from "@/lib/items/describe";
+import { planShift } from "@/lib/items/shift";
 import { isOccurrenceOf, planMove } from "@/lib/occurrences";
 
 export type OccurrenceResult = { ok: true } | { ok: false; message: string };
@@ -88,5 +89,39 @@ export async function resetOccurrence(itemId: string, occurrenceDate: string): P
   if (!isISODate(occurrenceDate)) return fail("Invalid date.");
   const { error } = await supabase.from("occurrence_overrides").delete().eq("item_id", itemId).eq("occurrence_date", occurrenceDate);
   if (error) return fail("Couldn't undo that change.", error.code);
+  return done(itemId);
+}
+
+/**
+ * Calendar drag & drop. `occurrenceDate` is the dragged entry's key; `newDate`/`newTime` its new
+ * start (`newTime` null for all-day drops).
+ * - Repeating items: moves just that date (same as "Move this date…").
+ * - One-off events/deadlines: changes the item's own dates, and carries its check-offs (main and
+ *   prep steps, which are keyed by the occurrence date) along to the new date.
+ */
+export async function dragOccurrence(itemId: string, occurrenceDate: string, newDate: string, newTime: string | null): Promise<OccurrenceResult> {
+  const { supabase } = await requireUserId();
+  if (!isISODate(occurrenceDate) || !isISODate(newDate)) return fail("Pick a valid new date.");
+  if (newTime !== null && !isWallTime(newTime)) return fail("Pick a valid new time.");
+  const { data: item, error } = await supabase.from("items").select("*").eq("id", itemId).maybeSingle();
+  if (error) return fail("Couldn't load the item.", error.code);
+  if (!item) return fail("This item no longer exists or isn't shared with you.");
+  if (item.rrule) return moveOccurrence(itemId, occurrenceDate, newDate, newTime);
+  if (item.start_date !== occurrenceDate) return fail("This item changed since the calendar loaded. Refresh and try again.");
+  if (newDate === item.start_date && (newTime === null || newTime === item.start_time?.slice(0, 5))) return done(itemId);
+
+  const plan = planShift(item, newDate, newTime);
+  if (!plan.ok) return fail(plan.message);
+  const upd = await supabase.from("items").update(plan.changes).eq("id", itemId).select("id");
+  if (upd.error) return fail("Couldn't move the item.", upd.error.code);
+  if (!upd.data.length) return fail("You don't have permission to change this item.");
+
+  const moved = await supabase.from("completions").update({ occurrence_date: newDate }).eq("item_id", itemId).eq("occurrence_date", occurrenceDate);
+  if (moved.error) {
+    // Put the item back so its check-offs still line up.
+    const back = { start_date: item.start_date, end_date: item.end_date, start_time: item.start_time, end_time: item.end_time };
+    await supabase.from("items").update(back).eq("id", itemId);
+    return fail("Couldn't move the item.", moved.error.code);
+  }
   return done(itemId);
 }
